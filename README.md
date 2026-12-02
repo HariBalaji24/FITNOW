@@ -5,7 +5,7 @@ A fitness companion web app. It builds a weekly workout plan and meal plan from 
 ## Features
 
 **Daily use**
-- **Today:** the page you land on after login. Today's workout and estimated time, weekly progress, streak and XP, next meal, a coach message, and one main button to start. Quick adjustments change today only: 10 minutes, sore, training at home, missing equipment, or a recovery day. Your weekly plan is never edited by them.
+- **Today** (first link in the navbar): today's workout and estimated time, weekly progress, streak and XP, next meal, a coach message, and one main button to start. Quick adjustments change today only: 10 minutes, sore, training at home, missing equipment, or a recovery day. Your weekly plan is never edited by them.
 - **Workouts:** a seven-day plan, with day 1 as Monday. Tick exercises, log sets, use the rest timer and session stopwatch, and add or remove exercises on any day.
 - **Plan builder and review:** build your own week, or have the AI review any plan for gaps and imbalance.
 - **Diet:** a seven-day meal plan with calories, built from your diet type, allergies and goal. A food catalogue backs meal substitutions.

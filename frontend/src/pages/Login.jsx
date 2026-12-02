@@ -24,7 +24,7 @@ const Login = () => {
         localStorage.setItem("auth-token", token);
         setId(userid);
         setlogged(true);
-        navigate(hasProfile ? "/today" : "/details");
+        navigate(hasProfile ? "/" : "/details");
       } else if (authResult.error) {
         toast.error("Google sign-in was cancelled");
       }
@@ -73,7 +73,7 @@ const Login = () => {
         })
         console.log(data.signin)
         // A new account, or an old one that never finished the questions, goes to the profile form
-        setTimeout(() => navigate(data.hasProfile ? "/today" : "/details"), 1000)
+        setTimeout(() => navigate(data.hasProfile ? "/" : "/details"), 1000)
       }
       else{
         toast.error(`${data.message}`,{

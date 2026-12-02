@@ -1,5 +1,4 @@
 import { useContext } from "react";
-import { Navigate } from "react-router-dom";
 import { Context } from "../context/context";
 import Hero from "../components/home/Hero";
 import Programs from "../components/home/Programs";
@@ -10,9 +9,7 @@ import Close from "../components/home/Close";
 
 const Home = () => {
   const { token } = useContext(Context);
-  // Signed-in people land on Today. The marketing page is for visitors.
-  if (token) return <Navigate to="/today" replace />;
-  const start = "/signin";
+  const start = token ? "/workouts" : "/signin";
 
   return (
     <main id="main" tabIndex={-1} className="overflow-x-clip bg-page text-white outline-none">

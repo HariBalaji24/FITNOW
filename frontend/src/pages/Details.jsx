@@ -67,7 +67,7 @@ const Details = () => {
     if (!id) return;
     axios
       .get(`${url}/userdetails/${id}`)
-      .then(() => navigate("/today"))
+      .then(() => navigate("/"))
       .catch(() => {}); // 404 means the profile is still empty, which is why we are here
   }, [token, id, url, navigate]);
 
