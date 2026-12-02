@@ -1,28 +1,28 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes, Outlet, useLocation } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
-import Navbar from "../components/Navbar";
+import Navbar from "./components/Navbar";
 import { Toaster } from "react-hot-toast";
-import ReminderWatcher from "../components/habits/ReminderWatcher";
-import ErrorBoundary from "../components/ErrorBoundary";
+import ReminderWatcher from "./components/habits/ReminderWatcher";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 /* Each page loads when it is first opened, so the first visit downloads less. */
-const Login = lazy(() => import("../components/Login"));
-const Home = lazy(() => import("../components/Home"));
-const Today = lazy(() => import("../components/Today"));
-const Deatils = lazy(() => import("../components/Details"));
-const Workouts = lazy(() => import("../components/Workouts"));
-const Workoutforeachday = lazy(() => import("../components/Workoutforeachday"));
-const Diet = lazy(() => import("../components/Diet"));
-const Profile = lazy(() => import("../components/Profile"));
-const AiCoach = lazy(() => import("../components/AiCoach"));
-const Progress = lazy(() => import("../components/Progress"));
-const RewardsPage = lazy(() => import("../components/RewardsPage"));
-const Groups = lazy(() => import("../components/Groups"));
-const GroupDetail = lazy(() => import("../components/GroupDetail"));
-const PlanChoice = lazy(() => import("../components/PlanChoice"));
-const Builder = lazy(() => import("../components/Builder"));
-const Review = lazy(() => import("../components/Review"));
+const Login = lazy(() => import("./pages/Login"));
+const Home = lazy(() => import("./pages/Home"));
+const Today = lazy(() => import("./pages/Today"));
+const Deatils = lazy(() => import("./pages/Details"));
+const Workouts = lazy(() => import("./pages/Workouts"));
+const Workoutforeachday = lazy(() => import("./pages/WorkoutDay"));
+const Diet = lazy(() => import("./pages/Diet"));
+const Profile = lazy(() => import("./pages/Profile"));
+const AiCoach = lazy(() => import("./pages/AiCoach"));
+const Progress = lazy(() => import("./pages/Progress"));
+const RewardsPage = lazy(() => import("./pages/RewardsPage"));
+const Groups = lazy(() => import("./pages/Groups"));
+const GroupDetail = lazy(() => import("./pages/GroupDetail"));
+const PlanChoice = lazy(() => import("./pages/PlanChoice"));
+const Builder = lazy(() => import("./pages/Builder"));
+const Review = lazy(() => import("./pages/Review"));
 
 const PageLoading = () => (
   <div role="status" aria-live="polite" className="flex min-h-[60vh] items-center justify-center">
