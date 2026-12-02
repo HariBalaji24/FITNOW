@@ -1,37 +1,67 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;500;600;700&display=swap');
 @import "tailwindcss";
-@plugin "daisyui";
 
+@theme {
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-body: "Archivo", system-ui, sans-serif;
+  --color-ink: #050505;
+  --color-navy: #111111;
+  --color-gold: #c6f432;
+  --color-ice: #161616;
+  --color-page: #050505;
+}
+
+/* Light theme: the page colour and the text colour swap. Anything that sits on
+   a photo or a navy panel carries .on-dark to keep white text and gold accents. */
+html[data-theme="light"] {
+  --color-page: #f4f5ef;
+  --color-white: #0b0b0b;
+}
+html[data-theme="light"] .text-gold { color: #4d6b00; }
+.on-dark { --color-white: #fff; }
+html[data-theme="light"] .on-dark .text-gold { color: var(--color-gold); }
+html[data-theme="light"] .on-dark { color: #fff; }
 
 body {
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-body);
+  background: var(--color-page);
+  color: var(--color-white);
+  transition: background-color 0.3s, color 0.3s;
 }
 
-.aurora-bg {
-  background: radial-gradient(circle at 20% 20%, rgba(45, 15, 80, 0.6), transparent 60%),
-              radial-gradient(circle at 80% 30%, rgba(30, 85, 130, 0.5), transparent 60%),
-              radial-gradient(circle at 50% 80%, rgba(120, 30, 160, 0.5), transparent 70%);
-  background-color: #0A0A12;
-  animation: auroraMove 16s ease-in-out infinite alternate;
+#root { overflow-x: clip; }
+
+::selection { background: var(--color-gold); color: var(--color-ink); }
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 3px;
 }
 
-@keyframes auroraMove {
-  0% {
-    background-position: 10% 20%, 70% 30%, 50% 90%;
-  }
-  100% {
-    background-position: 20% 30%, 60% 20%, 55% 70%;
-  }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }
 
-/* Glass card enhancement */
-.glass-card {
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.18);
-  box-shadow: 0 0 30px rgba(0,0,0,0.4);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+/* Form controls shared by Login, Details and Profile */
+.fn-field {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--color-white) 30%, transparent);
+  padding: 0.75rem 0;
+  font-size: 1.05rem;
+  color: var(--color-white);
+  border-radius: 0;
+  transition: border-color 0.2s;
 }
+.fn-field::placeholder { color: color-mix(in srgb, var(--color-white) 50%, transparent); }
+.fn-field:focus { border-bottom-color: var(--color-gold); outline: none; }
+.fn-field:disabled { border-bottom-color: color-mix(in srgb, var(--color-white) 12%, transparent); opacity: 1; }
+.fn-field option { background: var(--color-page); color: var(--color-white); }
+select.fn-field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #c6f432 50%), linear-gradient(135deg, #c6f432 50%, transparent 50%); background-position: calc(100% - 14px) 55%, calc(100% - 8px) 55%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 1.75rem; }
 
 /* Hide number input arrows */
 input[type="number"]::-webkit-inner-spin-button,
@@ -39,3 +69,10 @@ input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Generating-state bar */
+@keyframes fn-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+.fn-sweep { animation: fn-sweep 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }

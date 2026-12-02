@@ -1,27 +1,27 @@
 import dotenv from "dotenv";
-import pg from "pg";
+import ws from "ws";
+import { Pool, neonConfig } from "@neondatabase/serverless";
 
 dotenv.config();
 
-const { Pool } = pg;
+// Neon's driver talks to the database over a WebSocket on port 443 (HTTPS).
+// Plain Postgres uses port 5432, which many networks (home ISPs, colleges,
+// offices, some antivirus firewalls) block, giving ETIMEDOUT.
+neonConfig.webSocketConstructor = ws;
 
+// Neon: paste the connection string from the Neon dashboard into DATABASE_URL.
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL is not set. Add your Neon connection string to backend/.env");
+}
+
+// Same API as pg's Pool, so db.query(...) works everywhere else unchanged.
 const db = new Pool({
-  user: process.env.PG_USER,
-  host: process.env.PG_HOST,
-  database: process.env.PG_DATABASE,
-  password: process.env.PG_PASSWORD,
-  port: process.env.PG_PORT,
-  ssl: {
-    rejectUnauthorized: false,
-  },
-  // Connection health settings
-  max: 10,                  // max pool size
-  idleTimeoutMillis: 30000, // close idle connections after 30s
-  connectionTimeoutMillis: 5000, // fail fast if can't connect in 5s
-  keepAlive: true,          // send TCP keepalive pings
+  connectionString: process.env.DATABASE_URL,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 15000, // a suspended Neon compute can take a few seconds to wake
 });
 
-db.on("connect", () => console.log("✅ Connected to PostgreSQL"));
-db.on("error", (err) => console.error("⚠️ DB Error:", err));
+db.on("error", (err) => console.error("⚠️ DB Error:", err.message));
 
 export { db };

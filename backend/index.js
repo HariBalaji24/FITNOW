@@ -1,19 +1,17 @@
-import express from "express"
-import router from "./routes/userroutes.js"
-import cors from "cors"
+import app from "./app.js"
+import { startReminderEmails } from "./utils/reminders.js"
 
-const app = express()
-
-app.use(express.json())
-app.use(cors({
-    origin: [
-        "http://localhost:5173",
-        "https://fitnow-website.vercel.app"
-    ]
-}))
-console.log("API KEY USED:", process.env.GEMINI_MODEL);
-app.use("/",router)
-
-app.listen(3000, ()=>{
-    console.log("server is running")
+const port = Number(process.env.PORT) || 3000
+app.listen(port, (err) => {
+    // Express 5 passes a listen failure (port already in use, no permission) to this callback
+    if (err) {
+        console.error(
+            err.code === "EADDRINUSE"
+                ? `Port ${port} is already in use. Another copy of the backend is probably running. Stop it first, or set PORT in .env.`
+                : `The server could not start: ${err.message}`
+        )
+        process.exit(1)
+    }
+    console.log(`server is running on ${port}`)
+    startReminderEmails()
 })

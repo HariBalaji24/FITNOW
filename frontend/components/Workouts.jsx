@@ -1,148 +1,226 @@
-import React, { useContext, useEffect, useState } from "react";
+import { useContext } from "react";
+import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
-import { Context } from "../context/context";
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import { motion, useReducedMotion } from "framer-motion";
+import { Context } from "../context/context";
+import { Page, PageHero, SignInGate, Generating, Btn, EASE } from "./ui";
+import PlanNotice from "./PlanNotice";
+import { isRestDay, parseExercises } from "./plan";
+import workout from "../assets/photos/workout.webp";
+import { trainingPhoto } from "./photos";
+
 const Workouts = () => {
-  const { id, token,url, workoutgenerated } = useContext(Context);
-  const [workouts, setWorkouts] = useState(null);
-  const [loading, setLoading] = useState(true);
-console.log(id)
-  
-  useEffect(() => {
-    async function fetchWorkouts() {
-      if (!id) return;
+  const { id, token, url, detailsStatus, workoutStatus, generateWorkout } = useContext(Context);
+  const reduce = useReducedMotion();
 
-      setLoading(true); 
+  // Cached: revisiting shows the last plan at once and re-checks in the background.
+  const { data: workouts, isFetched: fetched, isError: loadError, refetch } = useQuery({
+    queryKey: ["workouts", id],
+    enabled: !!id,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => (await axios.get(`${url}/getworkouts/${id}`)).data,
+  });
 
-      try {
-        const response = await axios.get(
-          `${id}/getworkouts/${id}`
-        );
-        setWorkouts(response.data);
-      } catch (error) {
-        console.log(error);
-      }
 
-      setLoading(false); 
-    }
-
-    fetchWorkouts();
-  }, [id,workoutgenerated]);
-
- return (
-  <div className="min-h-screen w-full  text-white flex flex-col items-center">
-    
-    {/* NOT LOGGED IN */}
-    {!token && (
-      <div className="min-h-[70vh] mt-30 flex items-center align-middle justify-center px-4">
-  <div className="
-    max-w w-full text-center
-    bg-white/5 backdrop-blur-xl
-    border-[5px] border-white/10
-    rounded-2xl
-    p-8
-    shadow-2xl
-  ">
-    <div className="flex justify-center mb-4">
-      <DotLottieReact
-        src="https://lottie.host/e8c0ecbe-66f5-486f-8b07-65cd6c71363c/9n3Cu6wYeE.lottie"
-        loop
-        autoplay
-        className="w-40 h-40"
+  if (!token) {
+    return (
+      <SignInGate
+        image={workout}
+        title="Your week, planned."
+        body="Sign in and answer four short pages. Seven days of training are built from your answers."
       />
-    </div>
+    );
+  }
 
-    <h1 className="text-3xl font-bold tracking-tight text-white">
-      Generate Your Workout Plan
-    </h1>
+  const ready = Array.isArray(workouts) && workouts.length > 0 && workoutStatus !== "generating";
 
-    <p className="mt-2 text-sm text-white/70">
-      Sign in to get a personalized fitness routine tailored to your goals
-    </p>
+  const loadingPlan = !loadError && !workouts && workoutStatus !== "generating" && workoutStatus !== "failed" && (!fetched || detailsStatus === "loading");
 
-    <Link
-      to="/signin"
-      className="
-        mt-6 inline-flex items-center justify-center
-        bg-linear-to-r from-purple-500 to-pink-500
-        hover:from-purple-600 hover:to-pink-600
-        text-white px-8 py-3
-        rounded-xl font-semibold
-        shadow-lg 
-        transition-all duration-300
-      "
-    >
-      Sign In
-    </Link>
-  </div>
-</div>
+  return (
+    <>
+      <PageHero
+        image={workout}
+        compact={ready || loadingPlan}
+        stats={ready ? [["Days", workouts.length], ["Training", workouts.filter((w) => !isRestDay(w)).length], ["Rest", workouts.filter(isRestDay).length]] : undefined}
+        eyebrow="Your week"
+        title="This week"
+        sub="Seven days, already planned. All you have to do is show up."
+      >
+        {ready && (
+          <>
+            <Btn to="/workouts/review">Review my plan with AI</Btn>
+            <Btn to="/workouts/build" variant="line">
+              Edit or build my own
+            </Btn>
+          </>
+        )}
+      </PageHero>
+      <Page flush>
 
-    )}
+      {/* Only one of these shows, and the loading bar only while a plan is really being built */}
+      {!ready && workoutStatus === "generating" && (
+        <Generating
+          title="Building your plan"
+          body="Your workouts are being generated from your answers. This page fills in when they are ready."
+        />
+      )}
 
-    {/* LOGGED IN */}
-    {token && (
-      <>
-        {/* LOADING / GENERATING — NORMAL div */}
-        {!workoutgenerated && (
-          <div className="min-h-[65vh] mt-30 flex flex-col items-center justify-center text-center px-4">
-            <DotLottieReact
-              src="https://lottie.host/cbe822dd-0556-44e4-aa43-6d113439f139/IJCf43WJQh.lottie"
-              loop
-              autoplay
-              className="md:w-110 mb-6"
-            />
+      {!ready && workoutStatus === "failed" && (
+        <PlanNotice
+          title="That did not work"
+          body="The AI could not build your week this time. This is usually a busy moment and trying again fixes it."
+          actions={[
+            { label: "Try again", onClick: generateWorkout },
+            { label: "Build my own", to: "/workouts/build", variant: "line" },
+          ]}
+        />
+      )}
 
-            <h2 className="text-2xl md:text-3xl font-extrabold bg-gradient-to-r 
-                           from-purple-400 to-fuchsia-500 bg-clip-text text-transparent mb-3">
-              Crafting Your Fitness Roadmap
+      {loadError && (
+        <PlanNotice
+          title="Could not load your plan"
+          body="Check your connection and try again."
+          actions={[{ label: "Try again", onClick: () => refetch() }]}
+        />
+      )}
+
+      {!loadError && !ready && workoutStatus !== "generating" && workoutStatus !== "failed" && (!fetched || detailsStatus === "loading") && (
+        <p className="text-lg text-white/60" role="status">
+          Loading your plan
+        </p>
+      )}
+
+      {!loadError && !ready && workoutStatus !== "generating" && workoutStatus !== "failed" && fetched && detailsStatus === "missing" && (
+        <PlanNotice
+          title="Finish your profile first"
+          body="Your week is built from your answers: your body, your training and your goal. It takes about two minutes."
+          actions={[{ label: "Complete profile", to: "/details" }]}
+        />
+      )}
+
+      {!loadError && !ready && workoutStatus !== "generating" && workoutStatus !== "failed" && fetched && detailsStatus === "ready" && (
+        <PlanNotice
+          title="You have no plan yet"
+          body="Press the button and AI writes your week from your answers. Or build it yourself and get it reviewed."
+          actions={[
+            { label: "Generate my workout plan", onClick: generateWorkout },
+            { label: "Build my own", to: "/workouts/build", variant: "line" },
+          ]}
+        />
+      )}
+
+      {ready && (
+        <section aria-labelledby="week-h">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <h2 id="week-h" className="font-display text-4xl font-black uppercase leading-none">
+              Pick a day
             </h2>
-
-            <p className="text-gray-300 text-lg font-medium max-w">
-              Hold tight — your personalized workout plan is being generated.
-              <span className="block mt-2 font-semibold">
-                Greatness loading 🚀🔥
-              </span>
-            </p>
+            <p className="hidden text-sm text-white/55 sm:block">Open a day to log sets, tick exercises or customize it.</p>
           </div>
-        )}
-
-        {/* WORKOUTS — motion.div ONLY HERE */}
-        {!loading && workouts && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="mt-30 grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 px-3 
-                       lg:grid-cols-5 xl:grid-cols-6 gap-5 w-full max-w-6xl"
-          >
-            {workouts.map((work, index) => (
-              <Link to={`/workouts/${index + 1}`} key={index}>
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {workouts.map((work, index) => {
+              const rest = isRestDay(work);
+              const list = rest ? [] : parseExercises(work.exercises);
+              const kcal = list.reduce((n, e) => n + (e.kcal || 0), 0);
+              const sets = list.reduce((n, e) => n + (e.sets || 0), 0);
+              const muscles = [...new Set(list.map((e) => e.muscles).filter(Boolean))].slice(0, 3);
+              return (
+                <motion.li
+                  key={work.day}
+                  initial={reduce ? false : { opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.03 }}
-                  className="p-4 rounded-xl bg-white/10 backdrop-blur-lg 
-                             border border-white/20 shadow-xl 
-                             hover:scale-105 transition text-center"
+                  transition={{ duration: 0.7, ease: EASE, delay: index * 0.05 }}
                 >
-                  <h2 className="text-xl font-bold text-purple-400">
-                    Day {work.day}
-                  </h2>
-                  <p className="text-gray-200 mt-1 text-sm">
-                    {work.focus}
-                  </p>
-                </motion.div>
-              </Link>
-            ))}
-          </motion.div>
-        )}
-      </>
-    )}
-  </div>
-);
+                  <Link
+                    to={`/workouts/${work.day}`}
+                    className={`group on-dark relative flex h-full min-h-56 flex-col overflow-hidden rounded-2xl border transition duration-300 hover:-translate-y-1 ${
+                      rest ? "border-dashed border-white/15 bg-navy/50 hover:border-white/40" : "border-white/10 bg-navy hover:border-gold"
+                    }`}
+                  >
+                    {!rest && (
+                      <span className="relative block h-36 shrink-0 overflow-hidden">
+                        <img
+                          src={trainingPhoto(work.focus, index)}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy via-navy/30 to-transparent" />
+                        <span className="absolute left-5 top-4 flex items-center gap-2 rounded-full bg-black/55 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-white">
+                          <span className="h-1.5 w-1.5 rounded-full bg-gold" />
+                          Day {String(work.day).padStart(2, "0")}
+                        </span>
+                      </span>
+                    )}
 
+                    <span className="relative flex flex-1 flex-col p-6">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-2 -top-6 font-display text-[9rem] font-black leading-none text-white/[0.04] transition-colors duration-300 group-hover:text-gold/15"
+                    >
+                      {work.day}
+                    </span>
+
+                    {rest && (
+                      <span className="relative flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-white/55">
+                        <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
+                        Day {String(work.day).padStart(2, "0")}
+                      </span>
+                    )}
+
+                    <span className={`relative block ${rest ? "mt-3" : ""} font-display text-4xl font-black uppercase leading-[0.95]`}>{work.focus}</span>
+
+                    {rest ? (
+                      <span className="relative mt-3 text-sm text-white/60">Recovery day. Sleep well and eat properly.</span>
+                    ) : (
+                      <>
+                        <span className="relative mt-4 flex flex-wrap gap-1.5">
+                          {muscles.map((m) => (
+                            <span key={m} className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs font-semibold text-white/75">
+                              {m}
+                            </span>
+                          ))}
+                        </span>
+                      </>
+                    )}
+
+                    <span className="relative mt-auto flex items-end justify-between gap-3 pt-6">
+                      {rest ? (
+                        <span className="text-sm font-semibold text-white/50">No exercises</span>
+                      ) : (
+                        <span className="flex gap-5">
+                          <span>
+                            <span className="block font-display text-3xl font-extrabold leading-none text-gold">{list.length}</span>
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-white/55">exercises</span>
+                          </span>
+                          <span>
+                            <span className="block font-display text-3xl font-extrabold leading-none">{sets}</span>
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-white/55">sets</span>
+                          </span>
+                          {kcal > 0 && (
+                            <span>
+                              <span className="block font-display text-3xl font-extrabold leading-none">{kcal}</span>
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-white/55">kcal</span>
+                            </span>
+                          )}
+                        </span>
+                      )}
+                      <span aria-hidden="true" className="text-2xl text-white/40 transition-all duration-300 group-hover:translate-x-1 group-hover:text-gold">
+                        →
+                      </span>
+                    </span>
+                    </span>
+                  </Link>
+                </motion.li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+      </Page>
+    </>
+  );
 };
 
 export default Workouts;

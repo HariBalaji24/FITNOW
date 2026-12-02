@@ -9,7 +9,8 @@ lerna-debug.log*
 # Environment Variables
 backend/.env
 .env.*
-!.env.exampl
+.env
+!.env.example
 backend/.env
 
 # Diagnostic reports

@@ -4,267 +4,204 @@ import jwt from "jsonwebtoken";
 import axios from "axios";
 import { oauth2client } from "../utils/googleconfig.js";
 
-const secretkey = process.env.secretkey;
+import { JWT_SECRET } from "../config.js";
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/* Emails are compared case-insensitively, so "A@x.com" and "a@x.com" are one account. */
+const normEmail = (e) => String(e || "").trim().toLowerCase();
+const makeToken = (userId) => jwt.sign({ id: userId }, JWT_SECRET, { algorithm: "HS256", expiresIn: "7d" });
+const hasProfile = async (userId) =>
+  (await db.query("SELECT 1 FROM personalinfo WHERE user_id=$1", [userId])).rows.length > 0;
 
 export const signin = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = String(req.body.name || "").trim().slice(0, 80);
+    const email = normEmail(req.body.email);
+    const password = String(req.body.password || "");
 
-    const exists = await db.query(
-      "SELECT * FROM userdetails WHERE email=$1",
-      [email]
-    );
+    if (!EMAIL.test(email)) return res.status(400).json({ message: "Enter a valid email address" });
+    if (password.length < 6) return res.status(400).json({ message: "Use a password of at least 6 characters" });
 
+    const exists = await db.query("SELECT 1 FROM userdetails WHERE lower(email)=$1", [email]);
     if (exists.rows.length > 0) {
-      return res.json({ message: "User already exists" });
+      return res.status(409).json({ message: "An account with this email already exists. Log in instead." });
     }
 
     const hashed = await bcrypt.hash(password, 10);
-
     const result = await db.query(
-      `INSERT INTO userdetails (name,email,password) 
-       VALUES ($1,$2,$3) RETURNING user_id`,
-      [name, email, hashed]
+      "INSERT INTO userdetails (name, email, password) VALUES ($1,$2,$3) RETURNING user_id",
+      [name || null, email, hashed]
     );
-
     const userid = result.rows[0].user_id;
 
-    const token = jwt.sign({ id: userid }, secretkey, {
-      expiresIn: "7d",
-    });
-
-    const user_id = result.rows[0].user_id
-
-    return res.json({
+    return res.status(201).json({
       success: true,
-      message: "Sign Up Successful",
-      signin: true,
-      userid:user_id,
-      token,
+      message: "Sign up successful",
+      userid,
+      hasProfile: false,
+      token: makeToken(userid),
     });
   } catch (err) {
-    return res.status(400).json({ message: err.message });
+    console.error("signin failed:", err.message);
+    return res.status(500).json({ message: "Could not create your account" });
   }
 };
 
 export const login = async (req, res) => {
-  const { email, password } = req.body;
   try {
-    const result = await db.query("SELECT * FROM userdetails WHERE email=$1", [
-    email,
-  ]);
+    const email = normEmail(req.body.email);
+    const password = String(req.body.password || "");
+    if (!email || !password) return res.status(400).json({ message: "Enter your email and password" });
 
-  if (result.rows.length === 0) {
-    return res.json({ message: "Email not registered" });
+    const result = await db.query("SELECT user_id, password FROM userdetails WHERE lower(email)=$1", [email]);
+    const user = result.rows[0];
+    if (!user) return res.status(401).json({ message: "Email or password is wrong" });
+    if (!user.password) return res.status(401).json({ message: "This account uses Google sign-in" });
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) return res.status(401).json({ message: "Email or password is wrong" });
+
+    return res.status(200).json({
+      success: true,
+      message: "Login successful",
+      userid: user.user_id,
+      hasProfile: await hasProfile(user.user_id),
+      token: makeToken(user.user_id),
+    });
+  } catch (err) {
+    console.error("login failed:", err.message);
+    return res.status(500).json({ message: "Could not log you in" });
   }
-
-  const user = result.rows[0];
-
-  if (!user.password) {
-    return res.json({ message: "This account uses Google login" });
-  }
-
-  const match = await bcrypt.compare(password, user.password);
-
-  if (!match) {
-    return res.json({ message: "Incorrect Password" });
-  }
-
-  const token = jwt.sign({ id: user.user_id }, secretkey, {
-    expiresIn: "7d",
-  });
-
-  return res.status(200).json({
-    success: true,
-    message: "Login Successful",
-    signin: false,
-    userid: user.user_id,
-    token,
-  });
-  } catch (error) {
-    return res.json({
-    success: error.message
-  });
-  }
-
-  
 };
 
 export const googlelogin = async (req, res) => {
   try {
     const { code } = req.query;
+    if (!code) return res.status(400).json({ message: "Google sign-in was cancelled" });
 
     const { tokens } = await oauth2client.getToken(code);
-    oauth2client.setCredentials(tokens);
+    const userRes = await axios.get("https://www.googleapis.com/oauth2/v1/userinfo?alt=json", {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+    const email = normEmail(userRes.data.email);
+    const name = userRes.data.name || null;
+    if (!email) return res.status(400).json({ message: "Google did not share an email address" });
 
-    const userRes = await axios.get(
-      `https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${tokens.access_token}`
-    );
-
-    const { email, name } = userRes.data;
-
-    const result = await db.query(
-      "SELECT * FROM userdetails WHERE email=$1",
-      [email]
-    );
-
-    let user;
-
-    if (result.rows.length === 0) {
-      const insertRes = await db.query(
-        `INSERT INTO userdetails (name,email,password) VALUES ($1,$2,$3) RETURNING *`,
-        [name, email, null]
-      );
-      user = insertRes.rows[0];
-    } else {
-      user = result.rows[0];
+    let user = (await db.query("SELECT user_id FROM userdetails WHERE lower(email)=$1", [email])).rows[0];
+    if (!user) {
+      user = (
+        await db.query("INSERT INTO userdetails (name, email, password) VALUES ($1,$2,NULL) RETURNING user_id", [name, email])
+      ).rows[0];
     }
 
-    const token = jwt.sign(
-      { id: user.user_id, email },
-      secretkey,
-      { expiresIn: "7d" }
-    );
-
     return res.json({
+      success: true,
       logged: true,
-      message: "Google Login Successful",
-      token,
-      user,
+      message: "Google sign-in successful",
+      userid: user.user_id,
+      hasProfile: await hasProfile(user.user_id),
+      token: makeToken(user.user_id),
     });
   } catch (err) {
-    console.log(err);
-    return res.status(500).json({ message: "Google login failed" });
+    console.error("Google login failed:", err.message);
+    return res.status(500).json({ message: "Google sign-in failed" });
   }
 };
 
+/* Never sends the password hash to the browser. */
+export const getid = async (req, res) => {
+  try {
+    const result = await db.query("SELECT user_id, name, email FROM userdetails WHERE user_id=$1", [req.userId]);
+    if (result.rows.length === 0) return res.status(401).json({ message: "Account not found. Sign in again." });
+    return res.status(200).json(result.rows[0]);
+  } catch (err) {
+    console.error("getid failed:", err.message);
+    return res.status(500).json({ message: "Could not load your account" });
+  }
+};
 
+/* ── Profile ─────────────────────────────────────────────────────────────────── */
 
-const getclients = async (req, res) => {
-  const result = await db.query("SELECT * FROM userdetails");
-  res.status(200).json(result.rows);
+const COLS = [
+  "firstname", "secondname", "age", "gender", "height", "weight", "bmi", "condition",
+  "location", "frequency", "duration", "goal", "diet", "meal", "allergy",
+  "experience", "equipment", "injury", "activity", "targetweight",
+];
+const NUMERIC = new Set(["age", "height", "weight", "bmi", "targetweight"]);
+/* Pick-several answers, stored as "Knee, Lower back". */
+const MULTI = new Set(["equipment", "injury", "condition", "allergy"]);
+
+/* Trims, removes repeats, caps the count, and keeps "None" only when it is the sole answer. */
+const cleanMulti = (raw) => {
+  const list = [...new Set(String(raw).split(",").map((x) => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 12);
+  const real = list.filter((x) => x.toLowerCase() !== "none");
+  return (real.length ? real : list.slice(0, 1)).join(", ").slice(0, 300) || null;
+};
+
+/* Cleans the form and works BMI out on the server, so it always matches height and weight. */
+const profileValues = (body) => {
+  const v = {};
+  for (const c of COLS) {
+    const raw = body[c];
+    if (NUMERIC.has(c)) {
+      const n = Number(raw);
+      v[c] = raw === "" || raw == null || !Number.isFinite(n) ? null : n;
+    } else if (MULTI.has(c)) {
+      v[c] = raw === "" || raw == null ? null : cleanMulti(raw);
+    } else {
+      v[c] = raw === "" || raw == null ? null : String(raw).trim().slice(0, 80);
+    }
+  }
+  if (v.height > 0 && v.weight > 0) v.bmi = Number((v.weight / (v.height / 100) ** 2).toFixed(2));
+  const errors = [];
+  if (!v.firstname) errors.push("first name");
+  if (!(v.age >= 10 && v.age <= 100)) errors.push("an age from 10 to 100");
+  if (!(v.height >= 100 && v.height <= 250)) errors.push("a height from 100 to 250 cm");
+  if (!(v.weight >= 25 && v.weight <= 300)) errors.push("a weight from 25 to 300 kg");
+  if (v.targetweight != null && !(v.targetweight >= 25 && v.targetweight <= 300)) errors.push("a goal weight from 25 to 300 kg");
+  return { v, errors };
 };
 
 const adddetails = async (req, res) => {
-  const {
-    userid,
-    firstname,
-    secondname,
-    age,
-    gender,
-    height,
-    weight,
-    bmi,
-    condition,
-    location,
-    frequency,
-    duration,
-    goal,
-    diet,
-    meal,
-    allergy,
-  } = req.body;
-  const newbmi=Number(bmi)
-  const result = await db.query(
-    "insert into personalinfo (user_id,firstname,secondname,age,gender,height,weight,bmi,condition,location,frequency,duration,goal,diet,meal,allergy) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
-    [
-      userid,
-      firstname,
-      secondname,
-      age,
-      gender,
-      height,
-      weight,
-      newbmi,
-      condition,
-      location,
-      frequency,
-      duration,
-      goal,
-      diet,
-      meal,
-      allergy,
-    ]
-  );
-  res.status(200).json({ message: "details saved", detailsfilled:true });
-};
-
-
-export const getid = async (req, res) => {
+  const { v, errors } = profileValues(req.body);
+  if (errors.length) return res.status(400).json({ message: `Check your answers: ${errors.join(", ")}` });
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader)
-      return res.status(401).json({ message: "No token provided" });
-    const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, secretkey);
-    const result = await db.query(
-      "SELECT * FROM userdetails WHERE user_id=$1",
-      [decoded.id]
+    // Saving twice (double click, back button, retry) updates the row instead of failing
+    await db.query(
+      `INSERT INTO personalinfo (user_id, ${COLS.join(", ")})
+       VALUES ($1, ${COLS.map((_, i) => "$" + (i + 2)).join(", ")})
+       ON CONFLICT (user_id) DO UPDATE SET ${COLS.map((c) => `${c}=EXCLUDED.${c}`).join(", ")}`,
+      [req.userId, ...COLS.map((c) => v[c])]
     );
-    return res.status(200).json(result.rows[0]);
+    res.status(200).json({ message: "details saved", detailsfilled: true });
   } catch (err) {
-    return res
-      .status(401)
-      .json({ message: "Invalid Token", error: err.message });
+    console.error("adddetails failed:", err.message);
+    res.status(500).json({ message: "Could not save your details" });
   }
 };
 
-export const updateuser = async (req,res) => {
-    try {
-      const data = req.body
-      const {user_id} = req.params
-      const user = await db.query('select * from personalinfo where user_id=$1',[user_id])
-      if(user.rows.length===0){
-        return res.json({message:"User not found"})
-      }
-      
-        const updatedquery = `
-      UPDATE personalinfo 
-      SET firstname=$1, secondname=$2, age=$3, gender=$4,
-          height=$5, weight=$6, bmi=$7, condition=$8,
-          location=$9, frequency=$10, duration=$11,
-          goal=$12, diet=$13, meal=$14, allergy=$15
-      WHERE user_id=$16
-      RETURNING *;
-    `;
-    const values = [
-      data.firstname,
-      data.secondname,
-      data.age,
-      data.gender,
-      data.height,
-      data.weight,
-      data.bmi,
-      data.condition,
-      data.location,
-      data.frequency,
-      data.duration,
-      data.goal,
-      data.diet,
-      data.meal,
-      data.allergy,
-      user_id
-    ];
-
-    const updatedUser = await db.query(updatedquery, values);
-console.log(updatedUser)
-    return res.status(200).json({
-      success: true,
-      message: "Profile updated successfully",
-      user: updatedUser.rows[0],
-    });
-      
-    } catch (error) {
-      res.json(error)
-    }
-}
+export const updateuser = async (req, res) => {
+  const { v, errors } = profileValues(req.body);
+  if (errors.length) return res.status(400).json({ message: `Check your answers: ${errors.join(", ")}` });
+  try {
+    const r = await db.query(
+      `UPDATE personalinfo SET ${COLS.map((c, i) => `${c}=$${i + 1}`).join(", ")}
+       WHERE user_id=$${COLS.length + 1} RETURNING *`,
+      [...COLS.map((c) => v[c]), req.userId]
+    );
+    if (r.rows.length === 0) return res.status(404).json({ message: "Fill in your profile first" });
+    return res.status(200).json({ success: true, message: "Profile updated", user: r.rows[0] });
+  } catch (err) {
+    console.error("updateuser failed:", err.message);
+    return res.status(500).json({ message: "Could not update your profile" });
+  }
+};
 
 export default {
   signin,
   login,
-  getclients,
   adddetails,
   googlelogin,
   getid,
-  updateuser
+  updateuser,
 };
