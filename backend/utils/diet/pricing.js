@@ -16,10 +16,3 @@ export const costOf = (food, qty, overrides) => {
 export const addCost = (a, b) => [a[0] + b[0], a[1] + b[1]];
 
 export const formatRange = ([lo, hi]) => (lo === hi ? `₹${lo}` : `₹${lo}–₹${hi}`);
-
-/* The label shown beside an item. Included food is free; a price the person gave is shown as theirs. */
-export function priceNote(item) {
-  if (item.included) return "Included in hostel fees";
-  if (item.priceIsYours) return `${formatRange(item.cost)} (your price)`;
-  return `Estimated ${formatRange(item.cost)}`;
-}

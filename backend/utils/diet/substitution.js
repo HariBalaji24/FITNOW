@@ -7,7 +7,7 @@
 
 import { DIET_RANK, rejection, normName } from "./filters.js";
 import { costOf } from "./pricing.js";
-import { label, nutrition, clamp, stepOf } from "./units.js";
+import { label, nutrition, stepOf } from "./units.js";
 
 export const SWAP_REASONS = ["not_available", "too_expensive", "dislike", "cannot_cook", "already_ate", "allergen", "vegetarian"];
 

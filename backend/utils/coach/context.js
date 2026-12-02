@@ -1,6 +1,6 @@
-import { db } from "../database/database.js";
-import { todayIST } from "./time.js";
-import { parseExercises, isRest } from "./reviewengine.js";
+import { db } from "../../database/database.js";
+import { todayIST } from "../time.js";
+import { parseExercises, isRest } from "../workout/review.js";
 
 /* Everything the coach is allowed to know about a person, gathered in one place and written as plain text.
    The AI only ever sees this text, so the coach cannot "remember" anything that is not here. */
@@ -193,9 +193,4 @@ export function describeContext(c) {
     out.push(`${d.dayname} (${d.totalcalories}): breakfast ${d.breakfast}; snack1 ${d.snack1}; lunch ${d.lunch}; snack2 ${d.snack2}; dinner ${d.dinner}`);
   }
   return out.join("\n");
-}
-
-export async function buildCoachContext(userId) {
-  const data = await loadCoachData(userId);
-  return { data, text: describeContext(data) };
 }

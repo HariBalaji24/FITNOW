@@ -1,4 +1,4 @@
-import { toText } from "./todayplan.js";
+import { toText } from "./workout/today.js";
 
 /* The rules behind the group features, as plain functions with no database, so they can be tested alone. */
 
@@ -13,31 +13,6 @@ export const addDays = (iso, n) => isoOf(dayNum(iso) + n);
 
 export const EMOJI = ["💪", "🔥", "👏"];
 export const CHALLENGE_XP = 100;
-
-/* ── Leaderboard ─────────────────────────────────────────────────────────────── */
-
-export const METRICS = ["days", "streak", "improved"];
-
-const score = (m, metric) => {
-  if (metric === "streak") return m.streak ?? 0;
-  if (metric === "improved") return (m.weekDays ?? 0) - (m.prevWeekDays ?? 0);
-  return m.weekDays ?? 0;
-};
-
-/* Highest first. Ties fall back to training days, then exercises, then name, so the order never jumps around.
-   People who keep progress private sit at the bottom: they cannot be ranked on what nobody can see. */
-export function rankMembers(members, metric = "days") {
-  const m = METRICS.includes(metric) ? metric : "days";
-  return [...members].sort((a, b) => {
-    if (!!a.sharing !== !!b.sharing) return a.sharing ? -1 : 1;
-    return (
-      score(b, m) - score(a, m) ||
-      (b.weekDays ?? 0) - (a.weekDays ?? 0) ||
-      (b.weekDone ?? 0) - (a.weekDone ?? 0) ||
-      String(a.name).localeCompare(String(b.name))
-    );
-  });
-}
 
 /* ── Challenges ──────────────────────────────────────────────────────────────── */
 

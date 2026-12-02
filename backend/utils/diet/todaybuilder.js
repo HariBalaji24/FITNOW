@@ -188,7 +188,7 @@ export function buildToday({ targets, prefs, foods, menu = [], prices = {}, budg
       const { cheap } = affordableAdditions({ gap, foods, prefs, budgetLeft: budgetCap - spentSoFar(), prices, have, slot: m.slot, exclude: new Set([...added, ...m.items.map((x) => x.foodId)]), limit: 1 });
       const pick = cheap[0];
       if (!pick || pick.cost[1] + spentSoFar() > budgetCap) continue;
-      const { value, perServingMax, ...clean } = pick;
+      const { value: _v, perServingMax: _p, ...clean } = pick; // internal ranking fields are not stored on the meal
       m.items.push({ ...clean, source: "addition" });
       added.add(pick.foodId);
       placed = true;

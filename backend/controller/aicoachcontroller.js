@@ -1,10 +1,10 @@
 import { db } from "../database/database.js";
-import { askAI } from "../utils/ai.js";
-import { parseModelJSON, salvageReply, looksLikeJSON, replyText } from "../utils/aiparse.js";
-import { loadCoachData } from "../utils/coachcontext.js";
-import { getMemory } from "../utils/coachmemory.js";
-import { detectIntents, slicesFor, retrieve } from "../utils/coachretrieval.js";
-import { createProposal, applyAction, undoAction, dismissAction } from "../utils/coachactions.js";
+import { askAI } from "../utils/ai/client.js";
+import { parseModelJSON, salvageReply, looksLikeJSON, replyText } from "../utils/ai/parse.js";
+import { loadCoachData } from "../utils/coach/context.js";
+import { getMemory } from "../utils/coach/memory.js";
+import { detectIntents, slicesFor, retrieve } from "../utils/coach/retrieval.js";
+import { createProposal, applyAction, undoAction, dismissAction } from "../utils/coach/actions.js";
 
 const HISTORY = 6; // earlier messages sent with each question, so follow-ups make sense
 

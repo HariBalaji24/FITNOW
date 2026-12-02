@@ -1,8 +1,8 @@
 import { db } from "../database/database.js";
-import { askAI } from "../utils/ai.js";
-import { parseModelJSON } from "../utils/aiparse.js";
+import { askAI } from "../utils/ai/client.js";
+import { parseModelJSON } from "../utils/ai/parse.js";
 import { todayIST } from "../utils/time.js";
-import { parseExercises, isRest, evaluate, shapeReview, EVIDENCE_NOTES, GROUPS } from "../utils/reviewengine.js";
+import { parseExercises, isRest, evaluate, shapeReview, EVIDENCE_NOTES, GROUPS } from "../utils/workout/review.js";
 
 export { parseExercises };
 

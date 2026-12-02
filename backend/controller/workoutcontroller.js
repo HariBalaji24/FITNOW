@@ -1,5 +1,5 @@
 import { db } from "../database/database.js";
-import { cachedAI } from "../utils/aicache.js";
+import { cachedAI } from "../utils/ai/cache.js";
 import { todayIST } from "../utils/time.js";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];

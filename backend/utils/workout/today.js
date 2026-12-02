@@ -1,5 +1,5 @@
-import { isRest } from "./reviewengine.js";
-import { estMinutes } from "./coachcontext.js";
+import { isRest } from "./review.js";
+import { estMinutes } from "../coach/context.js";
 
 /* The five quick adjustments on the Today page. Each one is plain code, not AI, so it is instant,
    free and always gives the same answer. They change TODAY only: the weekly plan is never touched. */

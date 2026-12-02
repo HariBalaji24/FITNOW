@@ -1,6 +1,6 @@
 import crypto from "crypto";
-import { db } from "../database/database.js";
-import { askAI } from "./ai.js";
+import { db } from "../../database/database.js";
+import { askAI } from "./client.js";
 
 /* Caches validated AI answers, keyed by the exact prompt. The prompt contains every input
    (age, goal, equipment, allergies...) and nothing personal like a name or email, so two

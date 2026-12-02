@@ -1,7 +1,7 @@
 import { db } from "../database/database.js";
-import { askAI } from "../utils/ai.js";
+import { askAI } from "../utils/ai/client.js";
 import { todayIST } from "../utils/time.js";
-import { parseExercises, isRest } from "../utils/reviewengine.js";
+import { parseExercises, isRest } from "../utils/workout/review.js";
 import { computeStats } from "./habitscontroller.js";
 import {
   EMOJI, CHALLENGE_XP, addDays, dayNum, mondayOf, evaluateChallenge, challengeTitle, checkChallengeInput,

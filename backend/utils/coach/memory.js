@@ -1,6 +1,6 @@
-import { db } from "../database/database.js";
-import { isRest } from "./reviewengine.js";
-import { loadCoachData, estMinutes, overloadHints, WEEKDAYS, dayNum, DAY_MS } from "./coachcontext.js";
+import { db } from "../../database/database.js";
+import { isRest } from "../workout/review.js";
+import { loadCoachData, estMinutes, overloadHints, WEEKDAYS, dayNum, DAY_MS } from "./context.js";
 
 /* The coach's memory: a short summary of the person, written by code (never by the AI) from their FitNow data,
    stored in `coach_memory` and sent with every question instead of the raw rows.

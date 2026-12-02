@@ -38,19 +38,28 @@ A fitness companion web app. It builds a weekly workout plan and meal plan from 
 
 ```
 backend/
-  index.js, app.js        server and app setup
+  index.js, app.js        server start and app setup (security, CORS, limits)
   config.js               environment checks (fails fast without a secret)
   routes/                 all API routes
   controller/             auth, workouts, diet, plans, habits, groups, today, AI coach
   middleware/             login checks and rate limits
-  utils/                  AI client and cache, coach context and actions, plan review,
-                          group rules, today adjustments, reminders
-  database/               schema.sql, init.js, food catalogue seed
+  utils/
+    ai/                   free-model client, cache, reply parser
+    coach/                AI coach memory, retrieval, context and actions
+    diet/                 food rules, substitution, daily meal builder, targets
+    workout/              plan review and today adjustments
+    grouplogic.js, time.js, reminders.js, googleconfig.js
+  database/               schema.sql, init.js, food catalogue and seed
   test/                   unit and API tests
 frontend/
-  src/                    app shell and routes
-  components/             pages and their parts (Today, Groups, AiCoach, ...)
-  context/                signed-in user state
+  src/
+    App.jsx, main.jsx     app shell and routes
+    pages/                one file per route (Today, Workouts, Diet, Groups, ...)
+    components/           shared pieces, plus a folder per feature
+    lib/                  plain helpers: exercises, plan, photos, questions, query cache
+    context/              signed-in user state
+    assets/               photos (credits in assets/photos/CREDITS.md)
+  public/                 favicon
 ```
 
 ## Getting started

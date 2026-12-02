@@ -1,7 +1,7 @@
-import { db } from "../database/database.js";
-import { todayIST } from "./time.js";
-import { evaluate, isRest } from "./reviewengine.js";
-import { estMinutes, slotFor } from "./coachcontext.js";
+import { db } from "../../database/database.js";
+import { todayIST } from "../time.js";
+import { evaluate, isRest } from "../workout/review.js";
+import { estMinutes, slotFor } from "./context.js";
 
 /* The changes the coach may propose. Each one is checked and turned into exact rows here, in code,
    so the AI picks WHAT to change but never writes to the database itself. Nothing is saved until

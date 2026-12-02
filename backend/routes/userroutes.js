@@ -1,6 +1,6 @@
 import express from "express"
 import authcontroller from "../controller/authcontroller.js"
-import workoutcontoller from "../controller/workoutcontoller.js"
+import workoutcontoller from "../controller/workoutcontroller.js"
 import aicoachcontroller from "../controller/aicoachcontroller.js"
 import progresscontroller from "../controller/progresscontroller.js"
 import habits from "../controller/habitscontroller.js"
@@ -11,7 +11,7 @@ import * as today from "../controller/todaycontroller.js"
 import * as gx from "../controller/groupextras.js"
 import { requireAuth, requireSelf, identify } from "../middleware/auth.js"
 import { authLimiter, aiLimiter, writeLimiter, dietLimiter } from "../middleware/limits.js"
-import { invalidateMemory } from "../utils/coachmemory.js"
+import { invalidateMemory } from "../utils/coach/memory.js"
 
 const router = express.Router()
 

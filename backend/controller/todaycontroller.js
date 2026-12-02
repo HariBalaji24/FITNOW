@@ -1,9 +1,9 @@
 import { db } from "../database/database.js";
 import { todayIST } from "../utils/time.js";
-import { parseExercises, isRest } from "../utils/reviewengine.js";
-import { slotFor, estMinutes, dayNum, WEEKDAYS } from "../utils/coachcontext.js";
+import { parseExercises, isRest } from "../utils/workout/review.js";
+import { slotFor, estMinutes, dayNum, WEEKDAYS } from "../utils/coach/context.js";
 import { computeStats } from "./habitscontroller.js";
-import { adjust, toText, coachMessage, KINDS } from "../utils/todayplan.js";
+import { adjust, toText, coachMessage, KINDS } from "../utils/workout/today.js";
 
 /* The Today page: one request gives everything needed to decide "what do I do now". */
 

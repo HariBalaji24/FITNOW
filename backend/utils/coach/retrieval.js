@@ -1,5 +1,5 @@
-import { isRest } from "./reviewengine.js";
-import { slotFor, estMinutes, line, overloadHints, WEEKDAYS, dayNum, iso, DAY_MS } from "./coachcontext.js";
+import { isRest } from "../workout/review.js";
+import { slotFor, estMinutes, line, overloadHints, WEEKDAYS, dayNum, iso, DAY_MS } from "./context.js";
 
 /* Intent-based retrieval: from the question, decide which slices of the person's data the AI needs,
    and write only those. Plain keyword rules, so deciding costs no AI tokens.
