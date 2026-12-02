@@ -8,5 +8,6 @@ if (!JWT_SECRET || JWT_SECRET.length < 16) {
 }
 if (!process.env.JWT_SECRET) console.warn("Rename `secretkey` to `JWT_SECRET` in backend/.env; the old name still works for now.");
 
-export const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,https://fitnow-website.vercel.app")
+/* Browser origins allowed to call the API. Production: the Vercel frontend. */
+export const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,https://fitnow-zeta.vercel.app")
   .split(",").map((s) => s.trim()).filter(Boolean);
