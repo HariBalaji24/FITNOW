@@ -27,12 +27,16 @@ const shrink = (file) =>
     img.src = src;
   });
 
+const TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
 const PhotosTab = () => {
   const { id, token, url, refreshStreak } = useContext(Context);
   const headers = { Authorization: `Bearer ${token}` };
   const [photos, setPhotos] = useState(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [error, setError] = useState("");
   const fileRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -52,6 +56,9 @@ const PhotosTab = () => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (!TYPES.includes(file.type)) return setError("That file is not a supported image. Choose a JPG, PNG or WebP photo.");
+    if (file.size > MAX_BYTES) return setError("That photo is over 5 MB. Choose a smaller one.");
+    setError("");
     setBusy(true);
     try {
       const image = await shrink(file);
@@ -61,7 +68,7 @@ const PhotosTab = () => {
       await load();
       refreshStreak();
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || "Could not upload");
+      setError(err.response?.data?.message || err.message || "Could not upload that photo.");
     } finally {
       setBusy(false);
     }
@@ -95,6 +102,11 @@ const PhotosTab = () => {
         <Btn type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="mt-6">
           {busy ? "Uploading" : "Choose photo"}
         </Btn>
+        {error && (
+          <p role="alert" className="mt-3 text-sm font-semibold text-red-400">
+            {error}
+          </p>
+        )}
       </div>
 
       {photos && photos.length === 0 && (
@@ -129,7 +141,7 @@ const PhotosTab = () => {
                     <span className="block font-semibold">{fmt(p.taken_on)}</span>
                     {p.note && <span className="block text-white/60">{p.note}</span>}
                   </p>
-                  <button onClick={() => remove(p.id)} className="text-xs font-bold uppercase tracking-wider text-white/55 hover:text-gold" aria-label={`Delete photo from ${fmt(p.taken_on)}`}>
+                  <button onClick={() => remove(p.id)} className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold uppercase tracking-wider text-white/55 hover:text-gold" aria-label={`Delete photo from ${fmt(p.taken_on)}`}>
                     Delete
                   </button>
                 </div>

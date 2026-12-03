@@ -4,9 +4,10 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Context } from "../context/context";
-import { Page, PageHero, SignInGate, Generating, Btn, EASE } from "../components/ui";
+import { Page, PageHero, PageSkeleton, SignInGate, Generating, Btn, EASE } from "../components/ui";
 import PlanNotice from "../components/PlanNotice";
-import { isRestDay, parseExercises } from "../lib/plan";
+import { isRestDay, parseExercises, uniqueMuscles } from "../lib/plan";
+import { WorkoutsSample } from "../components/SamplePreview";
 import workout from "../assets/photos/workout.webp";
 import { trainingPhoto } from "../lib/photos";
 
@@ -29,6 +30,7 @@ const Workouts = () => {
         image={workout}
         title="Your week, planned."
         body="Sign in and answer four short pages. Seven days of training are built from your answers."
+        preview={<WorkoutsSample />}
       />
     );
   }
@@ -86,9 +88,7 @@ const Workouts = () => {
       )}
 
       {!loadError && !ready && workoutStatus !== "generating" && workoutStatus !== "failed" && (!fetched || detailsStatus === "loading") && (
-        <p className="text-lg text-white/60" role="status">
-          Loading your plan
-        </p>
+        <PageSkeleton label="Loading your plan" rows={6} title={false} />
       )}
 
       {!loadError && !ready && workoutStatus !== "generating" && workoutStatus !== "failed" && fetched && detailsStatus === "missing" && (
@@ -124,7 +124,7 @@ const Workouts = () => {
               const list = rest ? [] : parseExercises(work.exercises);
               const kcal = list.reduce((n, e) => n + (e.kcal || 0), 0);
               const sets = list.reduce((n, e) => n + (e.sets || 0), 0);
-              const muscles = [...new Set(list.map((e) => e.muscles).filter(Boolean))].slice(0, 3);
+              const muscles = uniqueMuscles(list, 3);
               return (
                 <motion.li
                   key={work.day}

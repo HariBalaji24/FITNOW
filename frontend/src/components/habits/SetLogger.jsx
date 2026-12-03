@@ -2,6 +2,9 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
+const MAX_WEIGHT = 500;
+const MAX_REPS = 1000;
+
 const fmtSet = (s) => `${s.weight > 0 ? `${s.weight} kg` : "Bodyweight"} × ${s.reps}`;
 
 /* Set-by-set log for one exercise.
@@ -17,20 +20,27 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState(defaultReps ? String(defaultReps) : "");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   // Start from last session's matching set so progressive overload is one tap
   const hint = last?.sets?.[Math.min(today.length, last.sets.length - 1)];
 
   const add = async (e) => {
     e.preventDefault();
+    // Weight is optional (bands and bodyweight moves), but when given it must make sense
+    const w = weight.trim() === "" ? 0 : Number(weight);
+    const n = Number(reps);
+    if (!Number.isFinite(w) || w < 0 || w > MAX_WEIGHT) return setError(`Weight must be between 0 and ${MAX_WEIGHT} kg. Leave it empty for bodyweight or bands.`);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_REPS) return setError(`Reps must be a whole number from 1 to ${MAX_REPS}.`);
+    setError("");
     setBusy(true);
     try {
-      const r = await axios.post(`${url}/sets/${id}`, { exercise, day, reps, weight: weight || 0 }, { headers });
+      const r = await axios.post(`${url}/sets/${id}`, { exercise, day, reps: n, weight: w }, { headers });
       if (r.data.isPr) toast.success(`New record: ${r.data.weight} kg`, { icon: "🏆", duration: 3500 });
       await onChange();
       onSetLogged?.();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not save that set");
+      setError(err.response?.data?.message || "Could not save that set. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -56,7 +66,7 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
           }
         }}
         aria-expanded={open}
-        className="flex w-full items-center justify-between text-left text-sm font-bold uppercase tracking-wider hover:text-gold"
+        className="flex min-h-11 w-full items-center justify-between text-left text-sm font-bold uppercase tracking-wider hover:text-gold"
       >
         <span>
           Log sets{today.length > 0 && <span className="ml-2 text-gold">{today.length} done</span>}
@@ -80,10 +90,9 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
           {today.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-3 rounded-md bg-white/5 px-3 py-1.5">
               <span>
-                <span className="mr-2 font-bold text-white/55">Set {s.set_no}</span>
-                {fmtSet(s)}
+                Set {s.set_no} · {fmtSet(s)}
               </span>
-              <button onClick={() => remove(s.id)} aria-label={`Delete set ${s.set_no}`} className="text-white/50 hover:text-gold">
+              <button onClick={() => remove(s.id)} aria-label={`Delete set ${s.set_no}`} className="flex min-h-11 min-w-11 items-center justify-center text-white/50 hover:text-gold">
                 ✕
               </button>
             </li>
@@ -92,7 +101,7 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
       )}
 
       {open && (
-        <form onSubmit={add} className="mt-3 flex items-end gap-3">
+        <form onSubmit={add} noValidate className="mt-3 flex flex-wrap items-end gap-3">
           <label className="block flex-1 text-xs font-bold uppercase tracking-wider text-white/60">
             Weight (kg)
             <input
@@ -101,14 +110,18 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
               inputMode="decimal"
               step="0.5"
               min="0"
-              placeholder="0"
+              placeholder="Optional"
               value={weight}
-              onChange={(e) => setWeight(e.target.value)}
+              aria-invalid={!!error}
+              onChange={(e) => {
+                setWeight(e.target.value);
+                setError("");
+              }}
             />
           </label>
           <label className="block flex-1 text-xs font-bold uppercase tracking-wider text-white/60">
             Reps
-            <input className="fn-field mt-1" type="number" inputMode="numeric" min="1" required value={reps} onChange={(e) => setReps(e.target.value)} />
+            <input className="fn-field mt-1" type="number" inputMode="numeric" min="1" value={reps} onChange={(e) => { setReps(e.target.value); setError(""); }} />
           </label>
           <button
             type="submit"
@@ -117,6 +130,11 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
           >
             Add set
           </button>
+          {error && (
+            <p role="alert" className="basis-full text-sm font-semibold text-red-400">
+              {error}
+            </p>
+          )}
         </form>
       )}
     </div>

@@ -132,6 +132,7 @@ export const getChallenges = async (req, res) => {
       past: past.rows.map((p) => ({ id: p.id, title: p.title, status: p.status, winners: p.winners, myXp: p.my_xp, at: p.finished_at })),
       xp: CHALLENGE_XP,
       privateCount: Math.max(0, members - sharing),
+      sharing: Math.max(1, sharing),
       canCreate: g.me.role === "owner",
     });
   } catch (err) {
@@ -143,10 +144,11 @@ export const createChallenge = async (req, res) => {
   try {
     const g = await gate(req, res, true);
     if (!g) return;
-    const input = checkChallengeInput(req.body);
+    const sharing = Math.max(1, (await sharingIds(g.gid)).length);
+    const input = checkChallengeInput(req.body, sharing);
     if (input.error) return res.status(400).json({ message: input.error });
     const open = await db.query("SELECT COUNT(*)::int AS n FROM group_challenges WHERE group_id=$1 AND status='active'", [g.gid]);
-    if (open.rows[0].n >= 3) return res.status(400).json({ message: "Three challenges at a time is plenty. Let one finish first." });
+    if (open.rows[0].n >= 1) return res.status(409).json({ message: "A challenge is already running. Let it finish, or remove it, before starting another." });
 
     const today = todayIST();
     const ends = addDays(today, input.days - 1);
@@ -493,7 +495,7 @@ const shapeSummary = (j, facts) => {
   const recap = j.recap.replace(/\s+/g, " ").trim().slice(0, 700);
   if (recap.length < 40) return null;
   let suggestion = fallbackSuggestion(facts);
-  const s = j.suggestion && checkChallengeInput(j.suggestion);
+  const s = j.suggestion && checkChallengeInput(j.suggestion, Math.max(1, facts.sharing));
   if (s && !s.error) suggestion = { ...s, why: String(j.suggestion.why || suggestion.why).replace(/\s+/g, " ").trim().slice(0, 180) };
   return { recap, suggestion };
 };

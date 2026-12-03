@@ -26,18 +26,31 @@ export function startReminderEmails() {
     running = true;
     try {
       const now = new Date();
-      const today = now.toLocaleDateString("en-CA", { timeZone: TZ });
-      const hhmm = now.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+      // "Today" and the reminder time are each person's own, in the time zone saved with their reminder
+      const where = (tz) => {
+        try {
+          return {
+            today: now.toLocaleDateString("en-CA", { timeZone: tz }),
+            hhmm: now.toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }),
+          };
+        } catch {
+          return where(TZ);
+        }
+      };
 
-      const due = await db.query(
-        `SELECT p.user_id, u.email, u.name
+      const candidates = await db.query(
+        `SELECT p.user_id, p.reminder_time, p.reminder_tz, to_char(p.last_emailed,'YYYY-MM-DD') AS last_emailed, u.email, u.name
          FROM user_prefs p JOIN userdetails u ON u.user_id = p.user_id
-         WHERE p.email_enabled AND p.reminder_time <= $1
-           AND (p.last_emailed IS NULL OR p.last_emailed < $2::date)`,
-        [hhmm, today]
+         WHERE p.email_enabled`
       );
+      const due = {
+        rows: candidates.rows
+          .map((u) => ({ ...u, ...where(u.reminder_tz || TZ) }))
+          .filter((u) => u.reminder_time <= u.hhmm && (!u.last_emailed || u.last_emailed < u.today)),
+      };
 
       for (const u of due.rows) {
+        const today = u.today;
         const days = await db.query(
           `SELECT DISTINCT to_char(done_on,'YYYY-MM-DD') AS d
            FROM workoutdone WHERE user_id=$1 AND isdone=true`,

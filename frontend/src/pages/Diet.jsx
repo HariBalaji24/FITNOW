@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { useQuery, skipToken } from "@tanstack/react-query";
 import { Context } from "../context/context";
 import { Page, PageHero, SignInGate } from "../components/ui";
@@ -22,14 +22,8 @@ const Diet = () => {
   const prefs = usePrefs();
   const [tab, setTab] = useState("today");
 
-  // Someone who has not told us how they eat starts on Food Setup, once.
-  const [routed, setRouted] = useState(false);
-  useEffect(() => {
-    if (routed || !prefs.data) return;
-    setRouted(true);
-    if (!prefs.data.configured) setTab("setup");
-  }, [prefs.data, routed]);
-
+  // The page always opens on Today. Until Food Setup is saved, Today shows a setup banner
+  // and the calorie and protein figures stay hidden, because they would only be a guess.
   const today = useQuery({ queryKey: ["dietToday"], queryFn: skipToken });
   const targets = today.data?.targets;
 
@@ -48,7 +42,7 @@ const Diet = () => {
       <PageHero
         image={food}
         compact
-        stats={targets ? [["Calories", targets.kcal.toLocaleString("en-IN")], ["Protein g", targets.protein]] : undefined}
+        stats={targets && prefs.data?.configured ? [["Calories", targets.kcal.toLocaleString("en-IN")], ["Protein g", targets.protein]] : undefined}
         eyebrow="Your meals"
         title="Fuel the work"
         sub="The best meal from what you can get and afford today."
@@ -63,7 +57,7 @@ const Diet = () => {
               aria-selected={tab === k}
               aria-controls="diet-panel"
               onClick={() => setTab(k)}
-              className={`shrink-0 rounded-lg border px-5 py-2.5 text-sm font-bold uppercase tracking-wider transition ${tab === k ? "border-gold bg-gold text-ink" : "border-white/20 text-white hover:border-gold/70"}`}
+              className={`min-h-11 shrink-0 rounded-lg border px-5 py-2.5 text-sm font-bold uppercase tracking-wider transition ${tab === k ? "border-gold bg-gold text-ink" : "border-white/20 text-white hover:border-gold/70"}`}
             >
               {t}
             </button>

@@ -6,12 +6,13 @@ import toast from "react-hot-toast";
 import { Context } from "../context/context";
 import { Page, PageHero, SignInGate, Btn } from "../components/ui";
 import { EXERCISES, FOCUS, FOCUS_MUSCLES, toMuscle } from "../lib/exercises";
+import { plural } from "../lib/plural";
 import DayTabs from "../components/builder/DayTabs";
 import ExerciseRow from "../components/builder/ExerciseRow";
 import pullup from "../assets/photos/pullup.webp";
 
 let nextId = 1;
-const blank = (over = {}) => ({ id: nextId++, name: "", sets: 3, reps: 10, note: "", muscle: "", ...over });
+const blank = (over = {}) => ({ id: nextId++, name: "", sets: 3, reps: 10, note: "", userNote: "", muscle: "", ...over });
 const emptyWeek = () => Array.from({ length: 7 }, () => ({ focus: "", exercises: [] }));
 
 const Builder = () => {
@@ -39,7 +40,7 @@ const Builder = () => {
           if (d.day < 1 || d.day > 7) continue;
           w[d.day - 1] = {
             focus: d.focus || "",
-            exercises: d.exercises.map((e) => blank({ name: e.name, sets: e.sets, reps: e.reps, note: e.note, muscle: toMuscle(e.muscles) })),
+            exercises: d.exercises.map((e) => blank({ name: e.name, sets: e.sets, reps: e.reps, note: e.note, userNote: e.userNote, muscle: toMuscle(e.muscles) })),
           };
         }
         setWeek(w);
@@ -96,7 +97,7 @@ const Builder = () => {
         {
           days: effective.map((d) => ({
             focus: d.focus,
-            exercises: d.exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, note: e.note, muscle: e.muscle || EXERCISES[e.name] || "Full body" })),
+            exercises: d.exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, note: e.note, userNote: e.userNote, muscle: e.muscle || EXERCISES[e.name] || "Full body" })),
           })),
         },
         { headers: { Authorization: `Bearer ${token}` } }
@@ -186,7 +187,7 @@ const Builder = () => {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-page/95">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-10">
           <p className="text-sm text-white/70">
-            <span className="font-semibold text-white">{training.length} training days</span> · {exerciseCount} exercises
+            <span className="font-semibold text-white">{plural(training.length, "training day")}</span> · {plural(exerciseCount, "exercise")}
             {problems.length > 0 && <span className="ml-3 text-gold">{problems[0]}</span>}
           </p>
           <Btn onClick={save} disabled={saving || problems.length > 0}>

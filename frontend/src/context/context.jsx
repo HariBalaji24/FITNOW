@@ -24,6 +24,7 @@ export const ContextProvider = ({ children }) => {
   const token = localStorage.getItem("auth-token");
   const url = API;
   const [id, setId] = useState(null);
+  const [accountName, setAccountName] = useState(""); // the name on the sign-in account, a fallback for greetings
   const [workoutStatus, setWorkoutStatus] = useState("idle");
   const [dietStatus, setDietStatus] = useState("idle");
   const [detailsfilled,setdetailsfilled] = useState(false)
@@ -53,7 +54,10 @@ export const ContextProvider = ({ children }) => {
             headers: { Authorization: `Bearer ${token}` },
           });
           if (res.data?.user_id) {
-            if (!cancelled) setId(res.data.user_id);
+            if (!cancelled) {
+              setId(res.data.user_id);
+              setAccountName(res.data.name || "");
+            }
             return;
           }
         } catch (err) {
@@ -143,6 +147,7 @@ export const ContextProvider = ({ children }) => {
         id,
         setId,
         details,
+        accountName,
         detailsStatus,
         workoutStatus,
         dietStatus,

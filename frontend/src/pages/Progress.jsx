@@ -65,15 +65,15 @@ const Progress = () => {
 
   return (
     <Page className="!max-w-7xl">
-      <div className="grid gap-6 lg:grid-cols-[14.5rem_1fr] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start">
         {/* Side navigation: a column on desktop, a scrolling row on a phone */}
-        <aside className="lg:sticky lg:top-24">
+        <aside className="min-w-0 lg:sticky lg:top-24">
           <div
             role="tablist"
             aria-label="Progress sections"
             aria-orientation="vertical"
             onKeyDown={onKeyDown}
-            className="on-dark flex gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-navy p-2 lg:flex-col lg:overflow-visible"
+            className="on-dark flex w-full min-w-0 gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-navy p-2 lg:flex-col lg:overflow-visible"
           >
             {TABS.map((t) => (
               <button

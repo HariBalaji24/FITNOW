@@ -108,8 +108,8 @@ export const SwapSheet = ({ meal, startReason = null, onClose, onApplied, onAteE
             </div>
           </div>
           {reason === "not_available" && meal.source !== "suggested" && (
-            <label className="flex items-start gap-3 text-sm text-white/80">
-              <input type="checkbox" checked={updateMenu} onChange={(e) => setUpdateMenu(e.target.checked)} className="mt-1 size-4 accent-[#c6f432]" />
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-white/80">
+              <input type="checkbox" checked={updateMenu} onChange={(e) => setUpdateMenu(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[#c6f432]" />
               <span>The mess never serves this on {" "}this day. Mark it as unavailable on my menu.</span>
             </label>
           )}

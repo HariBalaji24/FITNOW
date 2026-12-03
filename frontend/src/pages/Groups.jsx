@@ -19,6 +19,7 @@ const Groups = () => {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [joinError, setJoinError] = useState("");
 
   const auth = { headers: { Authorization: `Bearer ${token}` } };
 
@@ -72,6 +73,7 @@ const Groups = () => {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
+    setJoinError("");
     try {
       const r = await axios.post(`${url}/groups/join`, { code }, auth);
       sessionStorage.removeItem(PENDING_KEY);
@@ -79,7 +81,11 @@ const Groups = () => {
       toast.success(r.data.already ? "You are already in this group" : "You joined the group");
       navigate(`/groups/${r.data.id}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not join the group");
+      setJoinError(
+        err.response?.status === 404
+          ? "No group has that invite code. Check it with the group owner and try again."
+          : err.response?.data?.message || "Could not join the group. Try again."
+      );
     } finally {
       setBusy(false);
     }
@@ -128,11 +134,21 @@ const Groups = () => {
             <input
               id="group-code"
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
+              onChange={(e) => {
+                setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
+                setJoinError("");
+              }}
               placeholder="K7QX2M"
               autoComplete="off"
+              aria-invalid={!!joinError}
+              aria-describedby={joinError ? "join-error" : undefined}
               className="fn-field font-display text-3xl font-extrabold uppercase tracking-[0.3em]"
             />
+            {joinError && (
+              <p id="join-error" role="alert" className="mt-3 text-sm font-semibold text-red-400">
+                {joinError}
+              </p>
+            )}
             <Btn type="submit" className="mt-6" disabled={busy || code.length !== 6}>
               Join group
             </Btn>

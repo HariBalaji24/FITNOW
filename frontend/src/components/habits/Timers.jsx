@@ -83,10 +83,10 @@ export const RestBar = ({ timer }) => {
         </p>
       </div>
       <div className="flex gap-2">
-        <button onClick={() => timer.start(timer.left + 15)} className="rounded-md border border-white/30 px-3 py-2 text-sm font-bold hover:border-gold hover:text-gold">
+        <button onClick={() => timer.start(timer.left + 15)} className="min-h-11 min-w-11 rounded-md border border-white/30 px-3 py-2 text-sm font-bold hover:border-gold hover:text-gold">
           +15s
         </button>
-        <button onClick={timer.stop} className="rounded-md bg-gold px-4 py-2 text-sm font-bold uppercase tracking-wider text-ink">
+        <button onClick={timer.stop} className="min-h-11 min-w-11 rounded-md bg-gold px-4 py-2 text-sm font-bold uppercase tracking-wider text-ink">
           Skip
         </button>
       </div>
@@ -129,13 +129,13 @@ export const SessionBar = ({ timer }) => {
             {clock(elapsed)}
           </p>
         </div>
-        <button onClick={toggle} className="rounded-md bg-gold px-4 py-2 text-sm font-bold uppercase tracking-wider text-ink">
+        <button onClick={toggle} className="min-h-11 min-w-11 rounded-md bg-gold px-4 py-2 text-sm font-bold uppercase tracking-wider text-ink">
           {startedAt ? "Pause" : elapsed ? "Resume" : "Start"}
         </button>
         {elapsed > 0 && !startedAt && (
           <button
             onClick={() => setElapsedBefore(0)}
-            className="rounded-md border border-white/30 px-3 py-2 text-sm font-bold uppercase tracking-wider hover:border-gold hover:text-gold"
+            className="min-h-11 min-w-11 rounded-md border border-white/30 px-3 py-2 text-sm font-bold uppercase tracking-wider hover:border-gold hover:text-gold"
           >
             Reset
           </button>
@@ -144,14 +144,14 @@ export const SessionBar = ({ timer }) => {
 
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-white/60" id="rest-len">Rest between sets</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="rest-len">
+        <div className="mt-1.5 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="rest-len">
           {REST_CHOICES.map((s) => (
             <button
               key={s}
               role="radio"
               aria-checked={timer.length === s}
               onClick={() => timer.setLength(s)}
-              className={`rounded-md border px-3 py-1.5 text-sm font-bold ${
+              className={`min-h-11 min-w-11 rounded-md border px-3 py-1.5 text-sm font-bold ${
                 timer.length === s ? "border-gold bg-gold text-ink" : "border-white/30 hover:border-gold hover:text-gold"
               }`}
             >

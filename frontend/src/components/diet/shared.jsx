@@ -94,7 +94,7 @@ export const Sheet = ({ title, onClose, children, wide = false }) => {
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <h2 className="font-display text-3xl font-extrabold uppercase leading-none sm:text-4xl">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 rounded-md p-2 text-2xl leading-none text-white/60 hover:text-gold">
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 text-2xl leading-none text-white/60 hover:text-gold">
             ×
           </button>
         </div>
@@ -105,13 +105,14 @@ export const Sheet = ({ title, onClose, children, wide = false }) => {
 };
 
 /* Small pill buttons used for choices everywhere on this page. */
-export const Choice = ({ on, onClick, children, role = "radio", className = "" }) => (
+export const Choice = ({ on, onClick, children, role = "radio", className = "", ...rest }) => (
   <button
     type="button"
     role={role}
     aria-checked={on}
+    {...rest}
     onClick={onClick}
-    className={`rounded-lg border px-4 py-2.5 text-left text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 ${
+    className={`min-h-11 rounded-lg border px-4 py-2.5 text-left text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 ${
       on ? "border-gold bg-gold text-ink" : "border-white/20 bg-white/[0.04] text-white hover:border-gold/70"
     } ${className}`}
   >
@@ -121,7 +122,7 @@ export const Choice = ({ on, onClick, children, role = "radio", className = "" }
 
 /* The quiet buttons under a meal. */
 export const Ghost = ({ children, className = "", ...rest }) => (
-  <button type="button" className={`rounded-md px-3 py-2 text-sm font-bold text-white/75 underline-offset-4 transition hover:text-gold hover:underline disabled:opacity-50 ${className}`} {...rest}>
+  <button type="button" className={`min-h-11 rounded-md px-3 py-2 text-sm font-bold text-white/75 underline-offset-4 transition hover:text-gold hover:underline disabled:opacity-50 ${className}`} {...rest}>
     {children}
   </button>
 );

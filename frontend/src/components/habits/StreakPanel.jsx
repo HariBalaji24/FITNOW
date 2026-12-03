@@ -49,7 +49,7 @@ const StreakPanel = ({ onEditGoal }) => {
           </div>
           <p className="mt-2 font-display text-8xl font-black leading-none">
             {weekCount}
-            <span className="ml-2 text-3xl font-extrabold text-white/60">/ {goal} days</span>
+            <span className="ml-2 text-3xl font-extrabold text-white/60">/ {goal === 1 ? "day" : "days"}</span>
           </p>
           <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={weekCount} aria-valuemin={0} aria-valuemax={goal} aria-label="Weekly goal">
             <div className="h-full rounded-full bg-gold transition-[width] duration-700" style={{ width: `${pct}%` }} />

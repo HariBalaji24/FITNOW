@@ -1,6 +1,7 @@
 import { db } from "../database/database.js";
 import { cachedAI } from "../utils/ai/cache.js";
 import { todayIST } from "../utils/time.js";
+import { planProblems, sessionTarget } from "../utils/workout/generate.js";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -78,6 +79,7 @@ const workoutrecommend = async (req, res) => {
     const p = await loadProfile(userId);
     if (!p) return res.status(400).json({ success: false, message: "Fill in your profile first" });
 
+    const target = sessionTarget(p.duration);
     const prompt = `
 You are a certified personal trainer.
 
@@ -92,7 +94,7 @@ Equipment available: ${or(p.equipment)}
 Injuries or areas to protect: ${or(p.injury, "none")}
 Daily activity: ${or(p.activity)}
 Target weight: ${p.targetweight ? p.targetweight + " kg" : "not given"}
-Choose exercises that suit this experience level. Use ONLY the equipment listed above (if it says "Full gym", anything found in a gym is allowed; if it says "Bodyweight only", use no equipment). Avoid any exercise that loads an injured or sore area listed above. Adjust intensity for the medical conditions listed.
+Choose exercises that suit this experience level. Use ONLY the equipment listed above (if it says "Full gym", anything found in a gym is allowed; if it says "Bodyweight only", use no equipment). Do not assume any anchor point, cable station, machine or bar unless it is listed: with only resistance bands, use band exercises that need no anchor (band rows seated, band presses, band squats, band pull-aparts) and never a pulldown. Avoid any exercise that loads an injured or sore area listed above. Adjust intensity for the medical conditions listed.
 
 CRITICAL OUTPUT RULES
 1. OUTPUT MUST BE A SINGLE MARKDOWN TABLE.
@@ -104,7 +106,7 @@ TABLE FORMAT (MUST FOLLOW EXACTLY):
 
 - Exactly 7 rows, Day 1 to Day 7.
 - Exactly ${or(p.frequency, 4)} training days; every other day has Focus "Rest" and Exercises "No exercises scheduled".
-- 5 or 6 exercises on each training day.
+- ${target ? `Each training day must take about ${p.duration} minutes: ${target.exercises} exercises with about ${target.sets} working sets in total (around ${target.perExercise} sets each).` : "5 or 6 exercises on each training day."}
 - Exercise format: Exercise Name (Sets x Reps — one-sentence description — ~XX kcal — Muscle Groups)
 - Separate exercises with ", ". No commas or parentheses inside a description. No line breaks inside a cell.
 - No two training days in a row with the same Focus.
@@ -115,10 +117,16 @@ TABLE FORMAT (MUST FOLLOW EXACTLY):
       ({ result: parsed } = await cachedAI({
         kind: "workout",
         prompt,
-        maxTokens: 4000,
+        maxTokens: 6000,
         timeoutMs: 120000,
         parse: parseWorkoutTable,
-        accept: (rows) => Array.isArray(rows) && rows.length === 7, // a full week, days 1-7
+        // a full week, days 1-7, that fits the equipment and the session length; otherwise the next model tries
+        accept: (rows) => {
+          if (!Array.isArray(rows) || rows.length !== 7) return false;
+          const problems = planProblems(rows, p);
+          if (problems.length) console.warn("Workout plan rejected:", problems.join("; "));
+          return problems.length === 0;
+        },
       }));
     } catch (err) {
       console.error(err.message);

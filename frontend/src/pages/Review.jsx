@@ -8,7 +8,7 @@ import WeekStats from "../components/review/WeekStats";
 import Sources from "../components/review/Sources";
 import shape from "../assets/photos/shape.webp";
 
-const REVIEW_VERSION = 2;
+const REVIEW_VERSION = 3;
 
 const Review = () => {
   const { token, url } = useContext(Context);
@@ -89,7 +89,7 @@ const Review = () => {
 
   const { review, stats } = data;
   const order = Object.fromEntries((review.refs || []).map((r, i) => [r.id, i + 1]));
-  const card = "rounded-2xl border border-white/10 bg-navy p-6";
+  const card = "w-full min-w-0 break-words rounded-2xl border border-white/10 bg-navy p-6";
 
   return (
     <>
@@ -97,7 +97,7 @@ const Review = () => {
       <Page flush>
         <Scorecard review={review} card={card} onRerun={run} />
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Findings review={review} order={order} card={card} />
           <WeekStats stats={stats} card={card} />
         </div>

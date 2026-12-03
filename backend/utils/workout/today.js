@@ -7,7 +7,7 @@ import { estMinutes } from "../coach/context.js";
 export const KINDS = ["short", "sore", "home", "equipment", "recovery"];
 export const EQUIPMENT = ["barbell", "dumbbells", "machines", "bench", "pullup"];
 
-const fmt = (e) => `${e.name} (${e.sets}x${e.reps} — ${e.note || "Your own exercise"} — ~${e.kcal ?? e.sets * 8} kcal — ${e.muscles || "Full body"})`;
+const fmt = (e) => `${e.name} (${e.sets}x${e.reps} — ${e.note || "Your own exercise"} — ~${e.kcal ?? e.sets * 8} kcal — ${e.muscles || "Full body"}${e.userNote ? ` — ${e.userNote}` : ""})`;
 export const toText = (list) => list.map(fmt).join(" ");
 
 /* What an exercise needs, read from its name. Anything not matched counts as bodyweight. */

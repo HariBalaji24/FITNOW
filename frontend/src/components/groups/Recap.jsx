@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Context } from "../../context/context";
+import { plural } from "../../lib/plural";
 import { Btn } from "../ui";
 import { card, errorText, ago } from "./util";
 
 const describe = (s) =>
   s.mode === "each"
     ? `Everyone trains ${s.target} ${s.target === 1 ? "day" : "days"} in ${s.days} days`
-    : `${s.target} training days together in ${s.days} days`;
+    : `${plural(s.target, "training day")} together in ${plural(s.days, "day")}`;
 
 const Recap = ({ groupId, onStarted }) => {
   const { url } = useContext(Context);

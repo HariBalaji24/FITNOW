@@ -9,7 +9,7 @@ export const Cites = ({ refs, order }) =>
           key={id}
           href={`#ref-${id}`}
           aria-label={`Reference ${order[id]}`}
-          className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-bold text-gold transition-colors hover:bg-gold hover:text-ink"
+          className="relative rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-bold text-gold transition-colors after:absolute after:left-1/2 after:top-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:bg-gold hover:text-ink"
         >
           {order[id]}
         </a>

@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { Context } from "../../context/context";
 import { Btn } from "../ui";
 import { isRestDay, parseExercises } from "../../lib/plan";
+import { plural } from "../../lib/plural";
 import { card, errorText, ago, brief } from "./util";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -84,7 +85,7 @@ const GroupPlan = ({ groupId }) => {
               <li key={d.day} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${d.rest ? "text-white/45" : "bg-white/[0.04] text-white/90"}`}>
                 <span className="w-9 font-bold text-white/50">{WEEKDAYS[i]}</span>
                 <span className="min-w-0 flex-1 truncate font-semibold">{d.rest ? "Rest" : d.focus}</span>
-                {!d.rest && <span className="text-xs text-white/50">{parseExercises(d.exercises).length} exercises</span>}
+                {!d.rest && <span className="text-xs text-white/50">{plural(parseExercises(d.exercises).length, "exercise")}</span>}
               </li>
             ))}
           </ol>
@@ -272,7 +273,7 @@ const Shared = ({ groupId }) => {
                   <div className="min-w-0">
                     <p className="font-display text-2xl font-extrabold uppercase leading-tight">{w.focus}</p>
                     <p className="mt-0.5 text-xs text-white/55">
-                      {w.mine ? "You" : w.by} · {ago(w.at)} · {ex.length} exercises
+                      {w.mine ? "You" : w.by} · {ago(w.at)} · {plural(ex.length, "exercise")}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">

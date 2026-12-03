@@ -23,6 +23,7 @@ const GoalsTab = () => {
   const [prefs, setPrefs] = useState(null);
   const [saving, setSaving] = useState(false);
   const supported = typeof Notification !== "undefined";
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "your local time";
 
   useEffect(() => {
     if (!id) return;
@@ -49,7 +50,7 @@ const GoalsTab = () => {
   const save = async () => {
     setSaving(true);
     try {
-      await axios.put(`${url}/prefs/${id}`, prefs, { headers: { Authorization: `Bearer ${token}` } });
+      await axios.put(`${url}/prefs/${id}`, { ...prefs, reminder_tz: zone }, { headers: { Authorization: `Bearer ${token}` } });
       window.dispatchEvent(new Event("fn-prefs"));
       toast.success("Saved");
       refreshStreak();
@@ -92,7 +93,7 @@ const GoalsTab = () => {
       <section className="on-dark rounded-2xl border border-white/10 bg-navy p-6" aria-labelledby="rem-h">
         <h2 id="rem-h" className="font-display text-4xl font-black uppercase leading-none">Reminders</h2>
         <label className="mt-4 block text-xs font-bold uppercase tracking-wider text-white/60">
-          Remind me at (India time)
+          Remind me at ({zone})
           <input type="time" className="fn-field mt-1 max-w-40" value={prefs.reminder_time} onChange={(e) => set({ reminder_time: e.target.value })} required />
         </label>
         <div className="mt-2 divide-y divide-white/10">

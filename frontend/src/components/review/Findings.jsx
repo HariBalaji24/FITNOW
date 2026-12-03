@@ -8,11 +8,11 @@ const Findings = ({ review, order, card }) => (
         {review.suggestions.length > 0 && (
           <Rise className={`${card} lg:col-span-2`}>
             <h2 className="font-display text-3xl font-extrabold uppercase">What to change first</h2>
-            <ol className="mt-5 grid gap-x-10 gap-y-5 md:grid-cols-2">
+            <ol className="mt-5 grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-2">
               {review.suggestions.map((s, i) => (
                 <li key={i} className="flex gap-4">
                   <span className="font-display text-4xl font-black leading-none text-gold">{i + 1}</span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold">{s.title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-white/70">{s.detail}</p>
                   </div>

@@ -28,8 +28,6 @@ body {
   transition: background-color 0.3s, color 0.3s;
 }
 
-#root { overflow-x: clip; }
-
 ::selection { background: var(--color-gold); color: var(--color-ink); }
 
 a:focus-visible,

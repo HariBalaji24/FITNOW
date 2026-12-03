@@ -98,7 +98,7 @@ const SurvivalFood = ({ f, buy, onToggle }) => {
           <p className="text-lg font-semibold">{f.name}</p>
           <p className="text-xs text-white/55">1 {f.serving_name} · {f.calories} kcal · {f.protein} g protein</p>
         </div>
-        <Choice role="checkbox" on={buy} onClick={onToggle} className="shrink-0 !px-3 !py-1.5 !text-xs">
+        <Choice role="checkbox" on={buy} onClick={onToggle} aria-label={`Can you buy ${f.name}?`} className="shrink-0 !min-h-11 !px-3 !py-1.5 !text-xs">
           {buy ? "I can buy this" : "Can you buy it?"}
         </Choice>
       </div>
@@ -131,8 +131,9 @@ const SetupTab = ({ onSaved }) => {
       additional: p.additional_budget != null ? String(p.additional_budget) : "",
       cooking_access: p.configured ? p.cooking_access : [],
       refrigerator_available: !!p.refrigerator_available && p.configured,
-      diet_type: p.diet_type,
-      allergies: p.allergies ?? [],
+      // Nothing is pre-ticked until the person has saved a setup of their own
+      diet_type: p.configured ? p.diet_type : null,
+      allergies: p.configured ? p.allergies ?? [] : [],
       disliked_foods: p.disliked_foods ?? [],
       preferred_region: p.preferred_region ?? "",
       buyable_foods: p.buyable_foods ?? [],
@@ -146,7 +147,7 @@ const SetupTab = ({ onSaved }) => {
   const pickAccess = (v) => set({ cooking_access: v === "none" ? (f.cooking_access.includes("none") ? [] : ["none"]) : (f.cooking_access.includes(v) ? f.cooking_access.filter((x) => x !== v) : [...f.cooking_access.filter((x) => x !== "none"), v]) });
   const showExtra = f.budget === "included" || ["hostel_mess", "canteen", "mixed"].includes(f.meal_source);
 
-  const missing = [!f.meal_source && "where you eat", f.cooking_access.length === 0 && "your cooking access", !f.budget && "a budget", f.budget === "custom" && !(Number(f.custom) > 0) && "your custom amount"].filter(Boolean);
+  const missing = [!f.meal_source && "where you eat", f.cooking_access.length === 0 && "your cooking access", !f.budget && "a budget", !f.diet_type && "your diet", f.budget === "custom" && !(Number(f.custom) > 0) && "your custom amount"].filter(Boolean);
 
   const save = async () => {
     if (missing.length) return notify.error(`Still needed: ${missing.join(", ")}`);
@@ -192,8 +193,8 @@ const SetupTab = ({ onSaved }) => {
         <div role="group" aria-label="Cooking access" className="flex flex-wrap gap-2.5">
           {ACCESS.map(([k, t]) => <Choice key={k} role="checkbox" on={f.cooking_access.includes(k)} onClick={() => pickAccess(k)}>{t}</Choice>)}
         </div>
-        <label className="mt-5 flex items-center gap-3 text-sm font-semibold">
-          <input type="checkbox" checked={f.refrigerator_available} onChange={(e) => set({ refrigerator_available: e.target.checked })} className="size-4 accent-[#c6f432]" />
+        <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm font-semibold">
+          <input type="checkbox" checked={f.refrigerator_available} onChange={(e) => set({ refrigerator_available: e.target.checked })} className="size-5 accent-[#c6f432]" />
           I have a fridge I can use
         </label>
       </Q>

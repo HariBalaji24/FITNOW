@@ -22,7 +22,7 @@ const Challenges = ({ groupId }) => {
   const qc = useQueryClient();
   const key = ["group-challenges", groupId];
   const [mode, setMode] = useState("total");
-  const [target, setTarget] = useState(12);
+  const [target, setTarget] = useState(""); // empty until the person types; the box shows a sensible default
   const [days, setDays] = useState(7);
 
   const { data, isError, refetch } = useQuery({
@@ -64,10 +64,14 @@ const Challenges = ({ groupId }) => {
   }
   if (!data) return <p className="text-white/60" role="status">Loading challenges</p>;
 
-  const maxTarget = mode === "each" ? days : 300;
+  // Nobody can train more than once a day, so a shared target tops out at members x days
+  const maxTarget = mode === "each" ? days : Math.min(300, (data.sharing || 1) * days);
+  const shown = target === "" ? String(Math.min(12, maxTarget)) : target;
+  const targetBad = !(Number(shown) >= 1 && Number(shown) <= maxTarget);
   const submit = (e) => {
     e.preventDefault();
-    create.mutate({ mode, target: Number(target), days: Number(days) });
+    if (targetBad) return;
+    create.mutate({ mode, target: Number(shown), days: Number(days) });
   };
 
   return (
@@ -149,7 +153,13 @@ const Challenges = ({ groupId }) => {
         )}
       </section>
 
-      {data.canCreate && (
+      {data.canCreate && data.active.length > 0 && (
+        <p className={`${card} self-start p-5 text-sm text-white/70 md:p-6`}>
+          A challenge is already running. Remove it or let it finish to start a new one.
+        </p>
+      )}
+
+      {data.canCreate && data.active.length === 0 && (
         <section aria-labelledby="new-h">
           <h2 id="new-h" className="mb-4 font-display text-3xl font-black uppercase md:text-4xl">
             New challenge
@@ -178,7 +188,10 @@ const Challenges = ({ groupId }) => {
                 <label htmlFor="ch-target" className="block text-sm font-semibold text-white/60">
                   {mode === "each" ? "Days each" : "Training days"}
                 </label>
-                <input id="ch-target" type="number" inputMode="numeric" min={1} max={maxTarget} value={target} onChange={(e) => setTarget(e.target.value)} className="fn-field" />
+                <input id="ch-target" type="number" inputMode="numeric" min={1} max={maxTarget} value={shown} onChange={(e) => setTarget(e.target.value)} aria-invalid={targetBad} aria-describedby="ch-target-err" className="fn-field" />
+                <p id="ch-target-err" role="alert" className="mt-1 min-h-4 text-xs font-semibold text-red-400">
+                  {targetBad ? `Pick 1 to ${maxTarget}. ${mode === "total" ? `${data.sharing || 1} ${(data.sharing || 1) === 1 ? "person" : "people"} can train at most ${maxTarget} days in ${days}.` : ""}` : ""}
+                </p>
               </div>
               <div>
                 <label htmlFor="ch-days" className="block text-sm font-semibold text-white/60">
@@ -194,7 +207,7 @@ const Challenges = ({ groupId }) => {
             <p className="mt-3 text-xs text-white/55">
               Starts today. Only members who share their progress are counted. Winners earn {data.xp} XP.
             </p>
-            <Btn type="submit" className="mt-5" disabled={create.isPending || !(Number(target) >= 1 && Number(target) <= maxTarget)}>
+            <Btn type="submit" className="mt-5" disabled={create.isPending || targetBad}>
               Start challenge
             </Btn>
           </form>

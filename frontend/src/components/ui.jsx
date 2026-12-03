@@ -47,6 +47,21 @@ export const Rise = ({ children, delay = 0, className = "", as = "div", ...rest 
   );
 };
 
+/* Placeholder shapes shown while a page loads, so the layout does not jump. */
+export const Skeleton = ({ className = "" }) => <div aria-hidden="true" className={`animate-pulse rounded-xl bg-white/10 ${className}`} />;
+
+export const PageSkeleton = ({ label = "Loading", rows = 3, title = true }) => (
+  <div role="status" aria-live="polite">
+    {title && <Skeleton className="h-12 w-2/3 max-w-md" />}
+    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-40" />
+      ))}
+    </div>
+    <span className="sr-only">{label}</span>
+  </div>
+);
+
 /* Standard page wrapper. Pages with a PageHero above them pass `flush`. */
 export const Page = ({ children, className = "", flush = false }) => (
   <main id="main" tabIndex={-1} className={`outline-none mx-auto min-h-[60vh] w-full max-w-6xl px-5 pb-24 md:px-10 ${flush ? "pt-12" : "pt-28 md:pt-36"} ${className}`}>
@@ -155,7 +170,7 @@ const PhotoHero = ({ image, title, sub, eyebrow, children }) => (
 );
 
 /* Shown by every signed-in-only page when there is no token. */
-export const SignInGate = ({ title, body, image = rack, cta = "Sign in" }) => (
+export const SignInGate = ({ title, body, image = rack, cta = "Sign in", preview = null }) => (
   <main className="pt-16">
     <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-5 py-12 md:px-10 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
       <div>
@@ -171,6 +186,7 @@ export const SignInGate = ({ title, body, image = rack, cta = "Sign in" }) => (
       </div>
       <PhotoFrame src={image} fit="66svh" className="lg:justify-self-end" />
     </div>
+    {preview && <div className="mx-auto w-full max-w-6xl px-5 pb-20 md:px-10">{preview}</div>}
   </main>
 );
 

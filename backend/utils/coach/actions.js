@@ -19,7 +19,7 @@ const clean = (s, max) =>
     .trim()
     .slice(0, max);
 
-const fmt = (e) => `${e.name} (${e.sets}x${e.reps} — ${e.note || "Your own exercise"} — ~${e.kcal ?? e.sets * 8} kcal — ${e.muscles || "Full body"})`;
+const fmt = (e) => `${e.name} (${e.sets}x${e.reps} — ${e.note || "Your own exercise"} — ~${e.kcal ?? e.sets * 8} kcal — ${e.muscles || "Full body"}${e.userNote ? ` — ${e.userNote}` : ""})`;
 const fmtDay = (list) => (list.length ? list.map(fmt).join(" ") : "No exercises scheduled");
 const short = (e) => `${e.name} ${e.sets}x${e.reps}`;
 const mins = (n) => `${n} min`;
@@ -35,6 +35,7 @@ const normEx = (x, fallback = {}) => {
     reps,
     note: clean(x?.note, 90) || fallback.note || "",
     muscles: clean(x?.muscle ?? x?.muscles, 30) || fallback.muscles || "Full body",
+    userNote: clean(x?.userNote, 120) || fallback.userNote || "",
   };
 };
 

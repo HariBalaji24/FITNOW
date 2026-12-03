@@ -108,6 +108,8 @@ CREATE TABLE IF NOT EXISTS user_prefs (
   last_emailed     DATE
 );
 
+ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS reminder_tz TEXT NOT NULL DEFAULT 'Asia/Kolkata';
+
 CREATE TABLE IF NOT EXISTS set_logs (
   id        SERIAL PRIMARY KEY,
   user_id   INTEGER NOT NULL REFERENCES userdetails(user_id) ON DELETE CASCADE,

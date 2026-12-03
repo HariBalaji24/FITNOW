@@ -3,7 +3,7 @@ import { Btn, Rise, EASE } from "../ui";
 import { scoreColour, barColour } from "./style";
 
 const Scorecard = ({ review, card, onRerun }) => (
-    <Rise className={`${card} grid gap-8 md:grid-cols-[13rem_1fr]`}>
+    <Rise className={`${card} grid grid-cols-1 gap-8 md:grid-cols-[13rem_minmax(0,1fr)]`}>
       <div className="text-center">
         <div className="relative mx-auto h-44 w-44">
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">

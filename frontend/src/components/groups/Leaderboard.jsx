@@ -101,7 +101,7 @@ const Leaderboard = ({ members, isOwner, onRemove }) => {
                     <div className="h-full rounded-full bg-gold transition-[width] duration-700" style={{ width: `${Math.max(0, (value(m, tab) / peak) * 100)}%` }} />
                   </div>
                   <p className="mt-1 text-xs text-white/55">
-                    {m.weekDays ?? 0} {(m.weekDays ?? 0) === 1 ? "day" : "days"} this week · {m.streak > 0 ? `${m.streak}-day streak` : "no streak yet"} · {m.total} exercises in total
+                    {m.weekDays ?? 0} {(m.weekDays ?? 0) === 1 ? "day" : "days"} this week · {m.streak > 0 ? `${m.streak}-day streak` : "no streak yet"} · {m.total} {m.total === 1 ? "exercise" : "exercises"} in total
                   </p>
                 </div>
                 <p className="text-right">

@@ -3,10 +3,11 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { Context } from "../../context/context";
+import { plural } from "../../lib/plural";
 
-const istDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const istTime = () =>
-  new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+// The reminder time is the person's own clock, so use the browser's time zone, not a fixed one
+const istDay = () => new Date().toLocaleDateString("en-CA");
+const istTime = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 /* Renders nothing. Does two jobs while the site is open:
    1. One gentle in-app nudge a day when a streak is at risk or has lapsed.
@@ -37,7 +38,7 @@ const ReminderWatcher = () => {
     if (streak.atRisk) {
       msg = `Your ${streak.current}-session streak ends if you skip today. One exercise keeps it.`;
     } else if (streak.current === 0 && streak.total > 0 && streak.daysSince >= 3) {
-      msg = `${streak.daysSince} days since your last session. Start again with one exercise.`;
+      msg = `${plural(streak.daysSince, "day")} since your last session. Start again with one exercise.`;
     }
     if (!msg) return;
     localStorage.setItem("fn-nudge", istDay());

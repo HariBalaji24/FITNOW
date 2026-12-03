@@ -107,6 +107,7 @@ const TodayTab = ({ goTab }) => {
         />
       )}
 
+      {setupDone && (
       <Card>
         <p className="text-sm font-bold uppercase tracking-wider text-white/60">Today's nutrition</p>
         <p className="mt-2 font-display text-4xl font-black leading-none sm:text-5xl">
@@ -117,6 +118,7 @@ const TodayTab = ({ goTab }) => {
         </p>
         {targets.estimated && <Note>Your target is a general estimate. Finish your profile to make it yours.</Note>}
       </Card>
+      )}
 
       {dropped.length > 0 && (
         <p className="rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3 text-sm text-white/75">
@@ -139,7 +141,9 @@ const TodayTab = ({ goTab }) => {
       </ol>
 
       <Card>
-        {closed ? (
+        {!setupDone ? (
+          <p className="text-white/70">Finish your food setup to see your calorie and protein targets for today.</p>
+        ) : closed ? (
           <p className="text-xl font-semibold">Your protein target is covered for today. Nice.</p>
         ) : (
           <>

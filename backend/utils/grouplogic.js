@@ -47,14 +47,21 @@ export function challengeTitle(mode, target, days) {
   return mode === "each" ? `Everyone trains ${target} ${target === 1 ? "day" : "days"} ${span}` : `${target} training days together ${span}`;
 }
 
-export function checkChallengeInput({ mode, target, days }) {
+/* `members` (people whose training days count) caps a shared target: nobody can log more than one
+   training day a day, so a group of 1 cannot reach 12 days in 7. Left out, only the hard limit applies. */
+export function checkChallengeInput({ mode, target, days }, members) {
   const m = mode === "each" ? "each" : mode === "total" ? "total" : null;
   const d = Math.round(Number(days));
   const t = Math.round(Number(target));
   if (!m) return { error: "Pick a challenge type." };
   if (![7, 14, 30].includes(d)) return { error: "A challenge lasts 7, 14 or 30 days." };
-  const max = m === "each" ? d : 300;
-  if (!(t >= 1 && t <= max)) return { error: m === "each" ? `Each person can train 1 to ${d} days in ${d} days.` : "The target must be 1 to 300 training days." };
+  const reach = Number.isInteger(members) && members > 0 ? members * d : 300;
+  const max = m === "each" ? d : Math.min(300, reach);
+  if (!(t >= 1 && t <= max)) {
+    if (m === "each") return { error: `Each person can train 1 to ${d} days in ${d} days.` };
+    const who = members > 0 ? ` ${members} ${members === 1 ? "person" : "people"} sharing progress can train at most ${reach} days in ${d} days.` : "";
+    return { error: `The target must be 1 to ${max} training days.${who}` };
+  }
   return { mode: m, target: t, days: d };
 }
 
@@ -109,7 +116,7 @@ export function fallbackRecap(stats) {
 export function fallbackSuggestion(stats) {
   const n = Math.max(1, stats.sharing);
   const base = Math.max(stats.weekDays, stats.prevWeekDays, n * 2);
-  return { mode: "total", target: Math.min(300, Math.ceil(base * 1.15)), days: 7, why: "A little above the best recent week, so it stretches the group without being out of reach." };
+  return { mode: "total", target: Math.min(300, n * 7, Math.ceil(base * 1.15)), days: 7, why: "A little above the best recent week, so it stretches the group without being out of reach." };
 }
 
 /* ── Group plan templates ────────────────────────────────────────────────────── */

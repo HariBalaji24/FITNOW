@@ -188,7 +188,7 @@ const GroupDetail = () => {
               aria-controls={`panel-${t.id}`}
               tabIndex={tab === t.id ? 0 : -1}
               onClick={() => goTab(t.id)}
-              className={`-mb-px shrink-0 border-b-2 px-4 py-3 font-display text-xl font-extrabold uppercase tracking-wide transition-colors md:px-6 md:text-2xl ${
+              className={`-mb-px min-h-11 shrink-0 border-b-2 px-4 py-3 font-display text-xl font-extrabold uppercase tracking-wide transition-colors md:px-6 md:text-2xl ${
                 tab === t.id ? "border-gold text-gold" : "border-transparent text-white/60 hover:text-white"
               }`}
             >
@@ -211,17 +211,17 @@ const GroupDetail = () => {
 
         {/* Settings */}
         <section className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-white/10 pt-8" aria-label="Your settings for this group">
-          <label className="flex cursor-pointer items-center gap-3">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
             <input
               type="checkbox"
               checked={!!me?.sharing}
               onChange={() => setMine({ share_progress: !me?.sharing })}
-              className="h-5 w-5 accent-[#c6f432]"
+              className="h-6 w-6 accent-[#c6f432]"
             />
             <span className="font-semibold">Show my progress to this group</span>
           </label>
-          <label className="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" checked={!!group.muted} onChange={() => setMine({ muted: !group.muted }, group.muted ? "Unmuted" : "Muted")} className="h-5 w-5 accent-[#c6f432]" />
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
+            <input type="checkbox" checked={!!group.muted} onChange={() => setMine({ muted: !group.muted }, group.muted ? "Unmuted" : "Muted")} className="h-6 w-6 accent-[#c6f432]" />
             <span className="font-semibold">
               Mute this group <span className="font-normal text-white/50">(no new-activity count)</span>
             </span>

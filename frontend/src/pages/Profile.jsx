@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Context } from "../context/context";
-import { Page, PageHero, SignInGate, Btn, Rise } from "../components/ui";
+import { Page, PageHero, PageSkeleton, SignInGate, Btn, Rise } from "../components/ui";
 import { pages, numeric, bmiLabel } from "../lib/questions";
 import MultiChips from "../components/MultiChips";
 import tattoo from "../assets/photos/tattoo.webp";
@@ -100,9 +100,7 @@ const Profile = () => {
   if (loading) {
     return (
       <Page>
-        <p className="font-display text-4xl font-black uppercase text-white/60" role="status">
-          Loading profile
-        </p>
+        <PageSkeleton label="Loading profile" rows={2} />
       </Page>
     );
   }

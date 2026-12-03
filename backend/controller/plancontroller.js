@@ -48,11 +48,28 @@ const planText = (days) =>
 
 const str = (x, n) => String(x ?? "").trim().slice(0, n);
 
+/* Which way the volume advice should point, decided from the findings so the AI cannot argue both. */
+const volumeDirection = (ev) => {
+  const low = ev.issues.some((i) => /^Low weekly volume/.test(i.title));
+  const high = ev.issues.some((i) => /^Very high volume/.test(i.title));
+  const long = ev.issues.some((i) => i.title === "Sessions run long");
+  const short = ev.issues.some((i) => i.title === "Sessions are short" || i.title === "A training day is too thin");
+  if (short || (low && !high && !long)) return "ADD volume where it is low. Never suggest cutting sets or exercises.";
+  if (high || long) return "REDUCE volume where it is too high. Never suggest adding sets or exercises.";
+  return "Leave volume as it is. Do not suggest adding or cutting sets.";
+};
+
+const ADDS = /\b(add|increase|raise|more)\b[^.]*\bsets?\b/i;
+const CUTS = /\b(cut|reduce|trim|lower|drop|remove|fewer)\b[^.]*\b(sets?|volume|exercises?)\b/i;
+
 const tidyNarrative = (j) => {
   const suggestions = (Array.isArray(j.suggestions) ? j.suggestions : [])
     .slice(0, 6)
     .map((s) => ({ title: str(s?.title, 90), detail: str(s?.detail, 320) }))
     .filter((s) => s.title && s.detail);
+  // Reject advice that tells the client to add sets in one place and cut volume in another
+  const all = suggestions.map((s) => `${s.title}. ${s.detail}`);
+  if (all.some((t) => ADDS.test(t)) && all.some((t) => CUTS.test(t))) return null;
   const verdict = str(j.verdict, 200);
   const summary = str(j.summary, 600);
   return verdict && summary && suggestions.length ? { verdict, summary, suggestions } : null;
@@ -98,6 +115,9 @@ Write:
 1. "verdict": one sentence, the overall judgement.
 2. "summary": 2 to 3 sentences that explain the score using the findings above and the client's goal.
 3. "suggestions": up to 5 concrete changes, most important first. Each must follow from a finding above, name specific exercises, sets or days from this plan, and respect the client's equipment and injury. Never suggest an exercise that needs equipment the client does not have.
+
+VOLUME DIRECTION (follow exactly, one direction only): ${volumeDirection(ev)}
+Never tell the client to add sets in one place and cut volume in another. Never suggest shrinking a training day below 4 exercises, and never suggest changes that move a session further from their ${profile.duration ?? "target"}-minute goal.
 
 Rules: do not change the score or invent numbers, studies or statistics. Not medical advice.
 
@@ -166,7 +186,8 @@ export const saveCustomPlan = async (req, res) => {
           }
           const note = clean(e.note, 90) || "Your own exercise";
           const muscle = clean(e.muscle, 30) || "Full body";
-          items.push(`${name} (${sets}x${reps} — ${note} — ~${sets * 8} kcal — ${muscle})`); // ~8 kcal a set including rest
+          const memo = clean(e.userNote, 120);
+          items.push(`${name} (${sets}x${reps} — ${note} — ~${sets * 8} kcal — ${muscle}${memo ? ` — ${memo}` : ""})`); // ~8 kcal a set including rest
         }
       }
       days.push({ day: i + 1, focus, exercises: rest ? "No exercises scheduled" : items.join(" ") });
@@ -218,7 +239,8 @@ export const saveDay = async (req, res) => {
       const note = clean(e.note, 90) || "Your own exercise";
       const muscle = clean(e.muscle, 30) || "Full body";
       const kcal = Math.round(Number(e.kcal)) > 0 ? Math.round(Number(e.kcal)) : sets * 8;
-      items.push(`${name} (${sets}x${reps} — ${note} — ~${kcal} kcal — ${muscle})`);
+      const memo = clean(e.userNote, 120);
+      items.push(`${name} (${sets}x${reps} — ${note} — ~${kcal} kcal — ${muscle}${memo ? ` — ${memo}` : ""})`);
       names.push(name);
     }
 

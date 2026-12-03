@@ -111,7 +111,7 @@ const MenuTab = () => {
               setDirty(false);
               setDay(d);
             }}
-            className={`shrink-0 rounded-lg border px-4 py-2.5 text-sm font-bold uppercase tracking-wide transition ${d === day ? "border-gold bg-gold text-ink" : "border-white/20 text-white hover:border-gold/70"}`}
+            className={`min-h-11 shrink-0 rounded-lg border px-4 py-2.5 text-sm font-bold uppercase tracking-wide transition ${d === day ? "border-gold bg-gold text-ink" : "border-white/20 text-white hover:border-gold/70"}`}
           >
             {d.slice(0, 3)}
           </button>
@@ -147,8 +147,8 @@ const MenuTab = () => {
               </ul>
             )}
             {draft[slot].ids.length > 0 && (
-              <label className="mt-4 flex items-center gap-2 text-sm text-white/75">
-                <input type="checkbox" checked={draft[slot].included} onChange={(e) => edit(slot, { included: e.target.checked })} className="size-4 accent-[#c6f432]" />
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm text-white/75">
+                <input type="checkbox" checked={draft[slot].included} onChange={(e) => edit(slot, { included: e.target.checked })} className="size-5 accent-[#c6f432]" />
                 Included in my hostel fees
               </label>
             )}

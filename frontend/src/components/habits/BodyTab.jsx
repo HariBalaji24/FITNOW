@@ -5,10 +5,10 @@ import { Context } from "../../context/context";
 import { Btn } from "../ui";
 
 const FIELDS = [
-  { key: "weight", label: "Weight", unit: "kg" },
-  { key: "waist", label: "Waist", unit: "cm" },
-  { key: "chest", label: "Chest", unit: "cm" },
-  { key: "hips", label: "Hips", unit: "cm" },
+  { key: "weight", label: "Weight", unit: "kg", min: 20, max: 400 },
+  { key: "waist", label: "Waist", unit: "cm", min: 20, max: 300 },
+  { key: "chest", label: "Chest", unit: "cm", min: 20, max: 300 },
+  { key: "hips", label: "Hips", unit: "cm", min: 20, max: 300 },
 ];
 
 const short = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -80,6 +80,7 @@ const BodyTab = () => {
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ weight: "", waist: "", chest: "", hips: "" });
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({}); // field key (or "form") -> message
 
   const load = useCallback(async () => {
     try {
@@ -96,6 +97,16 @@ const BodyTab = () => {
 
   const save = async (e) => {
     e.preventDefault();
+    const found = {};
+    for (const f of FIELDS) {
+      const raw = String(form[f.key]).trim();
+      if (raw === "") continue;
+      const v = Number(raw);
+      if (!Number.isFinite(v) || v < f.min || v > f.max) found[f.key] = `${f.label} must be between ${f.min} and ${f.max} ${f.unit}.`;
+    }
+    if (!Object.keys(found).length && FIELDS.every((f) => String(form[f.key]).trim() === "")) found.form = "Enter at least one measurement.";
+    setErrors(found);
+    if (Object.keys(found).length) return;
     setSaving(true);
     try {
       await axios.post(`${url}/metrics/${id}`, form, { headers });
@@ -104,7 +115,7 @@ const BodyTab = () => {
       await load();
       refreshStreak();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Could not save");
+      setErrors({ form: err.response?.data?.message || "Could not save. Check your connection and try again." });
     } finally {
       setSaving(false);
     }
@@ -123,7 +134,7 @@ const BodyTab = () => {
 
   return (
     <div>
-      <form onSubmit={save} className="on-dark rounded-2xl border border-white/10 bg-navy p-6">
+      <form onSubmit={save} noValidate className="on-dark rounded-2xl border border-white/10 bg-navy p-6">
         <h2 className="font-display text-4xl font-black uppercase leading-none">Log today</h2>
         <p className="mt-2 text-sm text-white/65">Fill in what you measured. Saving again today updates the same entry.</p>
         <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
@@ -135,13 +146,29 @@ const BodyTab = () => {
                 type="number"
                 inputMode="decimal"
                 step="0.1"
-                min="0"
+                min={f.min}
+                max={f.max}
                 value={form[f.key]}
-                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                aria-invalid={!!errors[f.key]}
+                aria-describedby={errors[f.key] ? `err-${f.key}` : undefined}
+                onChange={(e) => {
+                  setForm({ ...form, [f.key]: e.target.value });
+                  setErrors({});
+                }}
               />
+              {errors[f.key] && (
+                <span id={`err-${f.key}`} role="alert" className="mt-1 block text-xs font-semibold normal-case tracking-normal text-red-400">
+                  {errors[f.key]}
+                </span>
+              )}
             </label>
           ))}
         </div>
+        {errors.form && (
+          <p role="alert" className="mt-4 text-sm font-semibold text-red-400">
+            {errors.form}
+          </p>
+        )}
         <Btn type="submit" disabled={saving} className="mt-6">
           {saving ? "Saving" : "Save"}
         </Btn>
@@ -180,7 +207,7 @@ const BodyTab = () => {
                       <td key={f.key} className="px-3 py-3">{r[f.key] ?? "–"}</td>
                     ))}
                     <td className="px-3 py-3 text-right">
-                      <button onClick={() => remove(r.id)} className="text-xs font-bold uppercase tracking-wider text-white/55 hover:text-gold" aria-label={`Delete entry from ${short(r.on)}`}>
+                      <button onClick={() => remove(r.id)} className="inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-bold uppercase tracking-wider text-white/55 hover:text-gold" aria-label={`Delete entry from ${short(r.on)}`}>
                         Delete
                       </button>
                     </td>

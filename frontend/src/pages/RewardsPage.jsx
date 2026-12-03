@@ -1,6 +1,7 @@
 import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { Context } from "../context/context";
+import { plural } from "../lib/plural";
 import { Page, SignInGate, Rise } from "../components/ui";
 import Rewards, { Medal } from "../components/habits/Rewards";
 import Card from "../components/dashboard/Card";
@@ -121,7 +122,7 @@ const RewardsPage = () => {
               </div>
             ))}
           </dl>
-          <p className="mt-4 text-sm text-white/60">Active on {streak.activeDays ?? 0} days since you started.</p>
+          <p className="mt-4 text-sm text-white/60">Active on {plural(streak.activeDays ?? 0, "day")} since you started.</p>
         </Card>
 
         {/* Next up */}

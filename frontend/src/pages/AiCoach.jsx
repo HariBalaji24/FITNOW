@@ -45,10 +45,10 @@ const AiCoach = () => {
     getresponse();
   }, [id, url]);
 
-  const sendinput = async () => {
-    if (!input.trim() || loading) return;
+  const sendinput = async (text = input) => {
+    if (!text.trim() || loading) return;
 
-    const userInput = input;
+    const userInput = text;
     setmessages((prev) => [...prev, { you: userInput }]);
     setinput("");
 
@@ -86,14 +86,12 @@ const AiCoach = () => {
 
   const empty = messages.length === 0;
 
-  const pick = (text) => {
-    setinput(text);
-    inputRef.current?.focus();
-  };
+  // A suggested question is sent straight away, so one tap gets an answer
+  const pick = (text) => sendinput(text);
 
   /* The same six cards in two places: inline on the empty chat (phone, tablet) and in the side panel (desktop). */
   const suggestions = (cols) => (
-    <ul className={`grid gap-2 ${cols}`} aria-label="Suggested questions">
+    <ul className={`grid gap-2 ${cols}`} aria-label="Suggested questions (tap to ask)">
       {questions.map((q) => (
         <li key={q}>
           <button

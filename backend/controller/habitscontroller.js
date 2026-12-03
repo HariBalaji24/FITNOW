@@ -194,11 +194,11 @@ const getOverview = async (req, res) => {
 const getPrefs = async (req, res) => {
   try {
     const r = await db.query(
-      "SELECT weekly_goal, reminder_enabled, reminder_time, email_enabled FROM user_prefs WHERE user_id=$1",
+      "SELECT weekly_goal, reminder_enabled, reminder_time, email_enabled, reminder_tz FROM user_prefs WHERE user_id=$1",
       [req.params.user_id]
     );
     res.json(
-      r.rows[0] || { weekly_goal: null, reminder_enabled: false, reminder_time: "18:00", email_enabled: false }
+      r.rows[0] || { weekly_goal: null, reminder_enabled: false, reminder_time: "18:00", email_enabled: false, reminder_tz: TZ }
     );
   } catch (err) {
     fail(res, err, "Could not load settings");
@@ -207,6 +207,14 @@ const getPrefs = async (req, res) => {
 
 const savePrefs = async (req, res) => {
   const { weekly_goal, reminder_enabled, reminder_time, email_enabled } = req.body;
+  // The reminder time is in the person's own time zone (sent by the browser); anything unknown falls back to IST
+  const tz = (() => {
+    try {
+      return new Intl.DateTimeFormat("en-GB", { timeZone: String(req.body.reminder_tz) }).resolvedOptions().timeZone;
+    } catch {
+      return TZ;
+    }
+  })();
   const goal = weekly_goal == null ? null : Number(weekly_goal);
   if (goal !== null && !(Number.isInteger(goal) && goal >= 1 && goal <= 7)) {
     return res.status(400).json({ message: "Weekly goal must be 1 to 7" });
@@ -216,11 +224,11 @@ const savePrefs = async (req, res) => {
   }
   try {
     await db.query(
-      `INSERT INTO user_prefs (user_id, weekly_goal, reminder_enabled, reminder_time, email_enabled)
-       VALUES ($1, $2, $3, COALESCE($4, '18:00'), $5)
+      `INSERT INTO user_prefs (user_id, weekly_goal, reminder_enabled, reminder_time, email_enabled, reminder_tz)
+       VALUES ($1, $2, $3, COALESCE($4, '18:00'), $5, $6)
        ON CONFLICT (user_id) DO UPDATE SET
-         weekly_goal=$2, reminder_enabled=$3, reminder_time=COALESCE($4, user_prefs.reminder_time), email_enabled=$5`,
-      [req.params.user_id, goal, !!reminder_enabled, reminder_time || null, !!email_enabled]
+         weekly_goal=$2, reminder_enabled=$3, reminder_time=COALESCE($4, user_prefs.reminder_time), email_enabled=$5, reminder_tz=$6`,
+      [req.params.user_id, goal, !!reminder_enabled, reminder_time || null, !!email_enabled, tz]
     );
     res.json({ success: true });
   } catch (err) {
@@ -233,7 +241,8 @@ const savePrefs = async (req, res) => {
 /* One call for the whole day: today's sets, last session and best lift per exercise. */
 const getSets = async (req, res) => {
   const { user_id } = req.params;
-  const names = [].concat(req.query.exercise || []).filter(Boolean);
+  // Express 5 does not unwrap "exercise[]", which is how axios sends a list, so read both spellings
+  const names = [].concat(req.query.exercise || req.query["exercise[]"] || []).filter(Boolean);
   if (names.length === 0) return res.json({});
   try {
     const today = todayIST();
@@ -333,7 +342,14 @@ const getMetrics = async (req, res) => {
 const saveMetrics = async (req, res) => {
   const vals = ["weight", "waist", "chest", "hips"].map((k) => num(req.body[k]));
   if (vals.every((v) => v === null)) return res.status(400).json({ message: "Enter at least one measurement" });
-  if (vals.some((v) => v !== null && !(v > 0 && v < 500))) return res.status(400).json({ message: "Those numbers look off" });
+  const LIMITS = { weight: [20, 400], waist: [20, 300], chest: [20, 300], hips: [20, 300] };
+  const keys = Object.keys(LIMITS);
+  for (let i = 0; i < keys.length; i++) {
+    const [lo, hi] = LIMITS[keys[i]];
+    if (vals[i] !== null && !(vals[i] >= lo && vals[i] <= hi)) {
+      return res.status(400).json({ message: `${keys[i][0].toUpperCase()}${keys[i].slice(1)} must be between ${lo} and ${hi}` });
+    }
+  }
   try {
     await db.query(
       `INSERT INTO body_metrics (user_id, weight, waist, chest, hips) VALUES ($1,$2,$3,$4,$5)

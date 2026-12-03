@@ -5,6 +5,7 @@ import Navbar from "./components/Navbar";
 import { Toaster } from "react-hot-toast";
 import ReminderWatcher from "./components/habits/ReminderWatcher";
 import ErrorBoundary from "./components/ErrorBoundary";
+import ServerWake from "./components/ServerWake";
 
 /* Each page loads when it is first opened, so the first visit downloads less. */
 const Login = lazy(() => import("./pages/Login"));
@@ -61,7 +62,7 @@ function App() {
   const { pathname } = useLocation();
   return (
     <>
-      
+      <ServerWake />
       <Toaster
         position="top-center"
         toastOptions={{

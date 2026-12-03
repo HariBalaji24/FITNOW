@@ -6,6 +6,8 @@ import { Context } from "../../context/context";
 import { Btn } from "../ui";
 import { isRestDay, parseExercises } from "../../lib/plan";
 import { Flame } from "../habits/StreakPanel";
+import { greet, greetingName } from "../../lib/greeting";
+import { plural } from "../../lib/plural";
 import Records from "../habits/Records";
 import Card from "./Card";
 import { Rings, Donut, Bars, Spark, GREENS } from "./charts";
@@ -16,11 +18,6 @@ const todayISO = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
 const shiftISO = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const weekday = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" });
 const nf = (n) => Number(n).toLocaleString("en-IN");
-
-const greeting = () => {
-  const h = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: TZ }));
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-};
 
 /* The kcal written inside a meal, e.g. "Oats (1 bowl — fibre — ~320 kcal)". */
 const kcalOf = (text) => {
@@ -61,7 +58,7 @@ const Empty = ({ children, to, cta }) => (
 );
 
 const Overview = ({ days }) => {
-  const { id, url, details, streak } = useContext(Context);
+  const { id, url, details, accountName, streak } = useContext(Context);
 
   const { data: overview } = useQuery({
     queryKey: ["overview", id],
@@ -97,7 +94,7 @@ const Overview = ({ days }) => {
   const weekTotal = last7.reduce((n, d) => n + d.value, 0);
   const totalEx = days.reduce((n, d) => n + Number(d.total_workouts), 0);
 
-  const name = details?.firstname || "";
+  const name = greetingName(details, accountName);
   const s = streak || {};
   const goal = s.goal || 4;
   const levelPct = s.to ? Math.round(((s.xp - s.from) / (s.to - s.from)) * 100) : 0;
@@ -141,8 +138,7 @@ const Overview = ({ days }) => {
         <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/20" />
         <div className="relative p-5 md:p-7">
           <p className="text-sm font-semibold text-white/70">
-            {greeting()}
-            {name ? `, ${name}` : ""}
+            {greet(name)}
           </p>
           <h2 className="mt-1 font-display text-5xl font-black uppercase leading-[0.9]">
             Fitness <span className="text-gold">overview</span>
@@ -189,7 +185,7 @@ const Overview = ({ days }) => {
       </Card>
 
       {/* Last 7 days */}
-      <Card title="Last 7 days" className="lg:col-span-4" delay={0.1} right={<span className="text-xs font-semibold text-white/55">{weekTotal} exercises</span>}>
+      <Card title="Last 7 days" className="lg:col-span-4" delay={0.1} right={<span className="text-xs font-semibold text-white/55">{plural(weekTotal, "exercise")}</span>}>
         {totalEx > 0 ? (
           <Bars data={last7} height={220} label={`Exercises finished each day: ${last7.map((d) => `${d.label} ${d.value}`).join(", ")}`} />
         ) : (
@@ -224,7 +220,7 @@ const Overview = ({ days }) => {
       </Card>
 
       {/* Training days */}
-      <Card title="Your training days" className="lg:col-span-4" delay={0.2} right={<Link to="/workouts" className="text-xs font-bold uppercase tracking-wider text-gold hover:underline">All</Link>}>
+      <Card title="Your training days" className="lg:col-span-4" delay={0.2} right={<Link to="/workouts" className="inline-flex min-h-11 min-w-11 items-center justify-end text-xs font-bold uppercase tracking-wider text-gold hover:underline">All</Link>}>
         {training.length > 0 ? (
           <ul className="space-y-2.5">
             {training.slice(0, 4).map((d) => {
@@ -240,7 +236,7 @@ const Overview = ({ days }) => {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{d.focus}</span>
-                      <span className="text-xs text-white/55">{count} exercises</span>
+                      <span className="text-xs text-white/55">{plural(count, "exercise")}</span>
                     </span>
                     <span aria-hidden="true" className="text-gold">→</span>
                   </Link>
@@ -268,7 +264,7 @@ const Overview = ({ days }) => {
               {nf(overview.weekKg)}
               <span className="ml-1 text-xl text-white/55">kg this week</span>
             </p>
-            <p className="mb-4 mt-1 text-sm text-white/60">{overview.weekSets} sets logged. Tonnes lifted each day, last 7 days:</p>
+            <p className="mb-4 mt-1 text-sm text-white/60">{plural(overview.weekSets, "set")} logged. Tonnes lifted each day, last 7 days:</p>
             <Bars data={volBars} height={110} label={`Tonnes lifted each day: ${volBars.map((d) => `${d.label} ${d.value}`).join(", ")}`} />
           </>
         ) : (
@@ -279,7 +275,7 @@ const Overview = ({ days }) => {
       </Card>
 
       {/* Rewards teaser */}
-      <Card title="Rewards" className="lg:col-span-6" delay={0.25} right={<Link to="/rewards" className="text-xs font-bold uppercase tracking-wider text-gold hover:underline">See all</Link>}>
+      <Card title="Rewards" className="lg:col-span-6" delay={0.25} right={<Link to="/rewards" className="inline-flex min-h-11 min-w-11 items-center justify-end text-xs font-bold uppercase tracking-wider text-gold hover:underline">See all</Link>}>
         {streak ? (
           <>
             <div className="flex items-center justify-between text-sm">

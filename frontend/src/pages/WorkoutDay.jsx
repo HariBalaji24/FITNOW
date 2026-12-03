@@ -5,7 +5,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { Context } from "../context/context";
-import { Page, PageHero, SignInGate, Btn, EASE } from "../components/ui";
+import { Page, PageHero, PageSkeleton, SignInGate, Btn, EASE } from "../components/ui";
 import { parseExercises, isRestDay } from "../lib/plan";
 import press from "../assets/photos/press.webp";
 import SetLogger from "../components/habits/SetLogger";
@@ -97,7 +97,7 @@ const Workoutforeachday = () => {
     const list = names ? names.split("|") : [];
     if (!id || list.length === 0) return;
     try {
-      const res = await axios.get(`${url}/sets/${id}`, { params: { exercise: list } });
+      const res = await axios.get(`${url}/sets/${id}`, { params: { exercise: list }, paramsSerializer: { indexes: null } });
       setSets(res.data);
     } catch (err) {
       console.log(err);
@@ -111,7 +111,7 @@ const Workoutforeachday = () => {
   const completed = exercises.reduce((n, _, i) => n + (done[i] ? 1 : 0), 0);
   const allDone = !rest && exercises.length > 0 && completed === exercises.length;
 
-  const asList = exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, note: e.note, muscle: e.muscles, kcal: e.kcal }));
+  const asList = exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, note: e.note, userNote: e.userNote, muscle: e.muscles, kcal: e.kcal }));
 
   /* Saves this day's full exercise list, then reloads the plan and today's ticks. */
   const saveDay = async (list, okMsg) => {
@@ -151,9 +151,7 @@ const Workoutforeachday = () => {
   if (state === "loading") {
     return (
       <Page>
-        <p className="font-display text-4xl font-black uppercase text-white/60" role="status">
-          Loading your workout
-        </p>
+        <PageSkeleton label="Loading your workout" rows={4} />
       </Page>
     );
   }
@@ -324,6 +322,7 @@ const Workoutforeachday = () => {
                         </p>
 
                         {ex.note && <p className="mt-3 text-sm leading-relaxed text-white/70">{ex.note.charAt(0).toUpperCase() + ex.note.slice(1)}</p>}
+                        {ex.userNote && <p className="mt-2 text-sm italic text-white/60">Your note: {ex.userNote}</p>}
 
                         <SetLogger
                           exercise={ex.name}

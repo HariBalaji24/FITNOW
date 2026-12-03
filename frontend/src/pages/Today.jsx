@@ -4,17 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Context } from "../context/context";
-import { Page, SignInGate, Btn } from "../components/ui";
+import { Page, PageSkeleton, SignInGate, Btn } from "../components/ui";
 import PlanNotice from "../components/PlanNotice";
 import Card from "../components/dashboard/Card";
 import { Flame } from "../components/habits/StreakPanel";
+import { greet, greetingName } from "../lib/greeting";
+import { TodaySample } from "../components/SamplePreview";
 
 const nf = (n) => Number(n).toLocaleString("en-IN");
-
-const greeting = () => {
-  const h = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" })) % 24;
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-};
 
 const QUICK = [
   { kind: "short", label: "I only have 10 minutes" },
@@ -48,7 +45,7 @@ const Bar = ({ value, max, label }) => (
 const Label = ({ children }) => <p className="text-[11px] font-bold uppercase tracking-wider text-white/60">{children}</p>;
 
 const Today = () => {
-  const { id, url, token, details, streak } = useContext(Context);
+  const { id, url, token, details, accountName, streak } = useContext(Context);
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
   const [missing, setMissing] = useState([]);
@@ -80,7 +77,7 @@ const Today = () => {
     onError: (e) => toast.error(e.response?.data?.message || "Could not reset. Try again."),
   });
 
-  if (!token) return <SignInGate title="Your day, decided." body="Sign in and FitNow tells you exactly what to do today." />;
+  if (!token) return <SignInGate title="Your day, decided." body="Sign in and FitNow tells you exactly what to do today." preview={<TodaySample />} />;
 
   if (isError) {
     return (
@@ -93,9 +90,7 @@ const Today = () => {
   if (!data) {
     return (
       <Page>
-        <p className="font-display text-4xl font-black uppercase text-white/60" role="status">
-          Loading today
-        </p>
+        <PageSkeleton label="Loading today" />
       </Page>
     );
   }
@@ -120,7 +115,7 @@ const Today = () => {
   const finished = total > 0 && data.doneToday >= total;
   const started = data.doneToday > 0;
   const busy = save.isPending || reset.isPending;
-  const first = details?.firstname || "";
+  const first = greetingName(details, accountName);
   const levelPct = s.to ? Math.round(((s.xp - s.from) / (s.to - s.from)) * 100) : 0;
   const date = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 
@@ -138,8 +133,7 @@ const Today = () => {
     <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-6xl flex-col px-5 pb-8 pt-20 outline-none md:px-10 lg:min-h-svh lg:pb-6">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 py-4 lg:py-5">
         <h1 className="font-display text-3xl font-black uppercase leading-none md:text-4xl lg:text-5xl">
-          {greeting()}
-          {first ? `, ${first}` : ""}
+          {greet(first)}
         </h1>
         <p className="text-sm font-semibold text-white/65">{date}</p>
       </header>
@@ -241,7 +235,7 @@ const Today = () => {
                         {GEAR.map(([k, label]) => (
                           <label
                             key={k}
-                            className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold ${
+                            className={`flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold ${
                               missing.includes(k) ? "border-gold bg-gold/15 text-gold" : "border-white/20 text-white/80 hover:border-white/50"
                             }`}
                           >

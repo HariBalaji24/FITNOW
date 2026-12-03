@@ -2,7 +2,7 @@
    Every check below comes from a published guideline or is marked as coaching practice.
    The AI only writes plan-specific advice on top of these findings. It never sets the score. */
 
-export const RUBRIC_VERSION = 2;
+export const RUBRIC_VERSION = 3;
 
 export const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "core", "cardio"];
 const MAJOR = ["chest", "back", "shoulders", "legs"];
@@ -85,6 +85,7 @@ export function parseExercises(text) {
       reps: sr ? Number(sr[2]) : 10,
       note: parts[1] || "",
       muscles: parts[3] || parts[parts.length - 1] || "",
+      userNote: parts[4] || "", // the person's own note, kept as a fifth part
     });
   }
   return out;
@@ -179,7 +180,7 @@ const NEEDS = [
   { has: /machines?|cable/i, need: /cable|machine|leg press|pulldown|pec deck|leg curl|leg extension/i },
   { has: /pull-?up bar|bodyweight only|dumbbells and bands/i, need: /pull-?up|chin-?up/i },
 ];
-const equipmentLimit = (equipment) => {
+export const equipmentLimit = (equipment) => {
   const eq = String(equipment || "");
   if (!eq || /full gym/i.test(eq)) return null;
   const missing = NEEDS.filter((n) => !n.has.test(eq)).map((n) => n.need.source);
@@ -390,6 +391,15 @@ export function evaluate(days, profile = {}) {
         add({ cat: "time", kind: "good", conf: "profile", title: "Sessions fit your time",
           detail: `About ${stats.avgMinutes} minutes a session, close to your ${stats.targetMinutes}-minute goal.` });
       }
+    }
+    /* A day cut to a couple of exercises must never look better than a full one. An average can hide
+       that (a long day and a stub day average out), so each training day is checked on its own. */
+    const thin = stats.perDay.filter((d) => !d.rest && (d.exercises < 3 || (stats.targetMinutes && d.minutes < stats.targetMinutes * 0.5)));
+    if (thin.length) {
+      s = Math.min(s - thin.length * 15, 60);
+      add({ cat: "time", kind: "issue", sev: "medium", conf: "practice", title: "A training day is too thin",
+        detail: `Day ${thin.map((d) => d.day).join(", ")} ${thin.length > 1 ? "have" : "has"} only ${thin.map((d) => `${d.exercises} exercise${d.exercises === 1 ? "" : "s"}`).join(", ")}${stats.targetMinutes ? `, about ${Math.min(...thin.map((d) => d.minutes))} minutes against your ${stats.targetMinutes}-minute goal` : ""}.`,
+        fix: "Build the day back up to 4 or more exercises instead of trimming it further, and take any extra volume out of a longer day." });
     }
     cat.time = { label: "Time fit", weight: 0.1, score: clamp(s), note: `About ${stats.avgMinutes} min a session` };
   }
