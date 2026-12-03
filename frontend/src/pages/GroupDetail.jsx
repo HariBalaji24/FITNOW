@@ -233,7 +233,7 @@ const GroupDetail = () => {
             Leave group
           </button>
           {group.isOwner && (
-            <button onClick={remove} className="border-b-2 border-red-400/50 pb-0.5 font-semibold text-red-400 transition-colors hover:border-red-400">
+            <button onClick={remove} className="border-b-2 border-orange-400/50 pb-0.5 font-semibold text-orange-400 transition-colors hover:border-orange-400">
               Delete group
             </button>
           )}

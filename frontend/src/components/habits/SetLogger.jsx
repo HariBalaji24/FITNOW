@@ -131,7 +131,7 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
             Add set
           </button>
           {error && (
-            <p role="alert" className="basis-full text-sm font-semibold text-red-400">
+            <p role="alert" className="basis-full text-sm font-semibold text-orange-400">
               {error}
             </p>
           )}

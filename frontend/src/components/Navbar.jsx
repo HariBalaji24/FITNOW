@@ -84,7 +84,7 @@ const MenuItems = ({ account, onDone, role }) => {
         {theme === "dark" ? <Sun /> : <Moon />}
         <span className="flex-1">{theme === "dark" ? "Light theme" : "Dark theme"}</span>
       </button>
-      <button type="button" onClick={logout} className={`${itemCls} hover:!text-red-300`} {...r}>
+      <button type="button" onClick={logout} className={`${itemCls} hover:!text-orange-300`} {...r}>
         <Out /> Log out
       </button>
     </>

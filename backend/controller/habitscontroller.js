@@ -193,10 +193,16 @@ const getOverview = async (req, res) => {
 
 const getPrefs = async (req, res) => {
   try {
-    const r = await db.query(
-      "SELECT weekly_goal, reminder_enabled, reminder_time, email_enabled, reminder_tz FROM user_prefs WHERE user_id=$1",
-      [req.params.user_id]
-    );
+    let r;
+    try {
+      r = await db.query(
+        "SELECT weekly_goal, reminder_enabled, reminder_time, email_enabled, reminder_tz FROM user_prefs WHERE user_id=$1",
+        [req.params.user_id]
+      );
+    } catch (err) {
+      if (err.code !== "42703") throw err; // reminder_tz not added yet (run npm run db:init): work without it
+      r = await db.query("SELECT weekly_goal, reminder_enabled, reminder_time, email_enabled FROM user_prefs WHERE user_id=$1", [req.params.user_id]);
+    }
     res.json(
       r.rows[0] || { weekly_goal: null, reminder_enabled: false, reminder_time: "18:00", email_enabled: false, reminder_tz: TZ }
     );
@@ -223,13 +229,24 @@ const savePrefs = async (req, res) => {
     return res.status(400).json({ message: "Reminder time must look like 18:30" });
   }
   try {
-    await db.query(
-      `INSERT INTO user_prefs (user_id, weekly_goal, reminder_enabled, reminder_time, email_enabled, reminder_tz)
-       VALUES ($1, $2, $3, COALESCE($4, '18:00'), $5, $6)
-       ON CONFLICT (user_id) DO UPDATE SET
-         weekly_goal=$2, reminder_enabled=$3, reminder_time=COALESCE($4, user_prefs.reminder_time), email_enabled=$5, reminder_tz=$6`,
-      [req.params.user_id, goal, !!reminder_enabled, reminder_time || null, !!email_enabled, tz]
-    );
+    try {
+      await db.query(
+        `INSERT INTO user_prefs (user_id, weekly_goal, reminder_enabled, reminder_time, email_enabled, reminder_tz)
+         VALUES ($1, $2, $3, COALESCE($4, '18:00'), $5, $6)
+         ON CONFLICT (user_id) DO UPDATE SET
+           weekly_goal=$2, reminder_enabled=$3, reminder_time=COALESCE($4, user_prefs.reminder_time), email_enabled=$5, reminder_tz=$6`,
+        [req.params.user_id, goal, !!reminder_enabled, reminder_time || null, !!email_enabled, tz]
+      );
+    } catch (err) {
+      if (err.code !== "42703") throw err; // reminder_tz not added yet: save the rest
+      await db.query(
+        `INSERT INTO user_prefs (user_id, weekly_goal, reminder_enabled, reminder_time, email_enabled)
+         VALUES ($1, $2, $3, COALESCE($4, '18:00'), $5)
+         ON CONFLICT (user_id) DO UPDATE SET
+           weekly_goal=$2, reminder_enabled=$3, reminder_time=COALESCE($4, user_prefs.reminder_time), email_enabled=$5`,
+        [req.params.user_id, goal, !!reminder_enabled, reminder_time || null, !!email_enabled]
+      );
+    }
     res.json({ success: true });
   } catch (err) {
     fail(res, err, "Could not save settings");

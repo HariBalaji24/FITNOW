@@ -120,7 +120,7 @@ const Challenges = ({ groupId }) => {
                 {data.canCreate && (
                   <button
                     onClick={() => window.confirm("Remove this challenge?") && remove.mutate(c.id)}
-                    className="mt-4 text-sm font-semibold text-white/55 underline underline-offset-4 transition-colors hover:text-red-400"
+                    className="mt-4 text-sm font-semibold text-white/55 underline underline-offset-4 transition-colors hover:text-orange-400"
                   >
                     Remove challenge
                   </button>
@@ -189,7 +189,7 @@ const Challenges = ({ groupId }) => {
                   {mode === "each" ? "Days each" : "Training days"}
                 </label>
                 <input id="ch-target" type="number" inputMode="numeric" min={1} max={maxTarget} value={shown} onChange={(e) => setTarget(e.target.value)} aria-invalid={targetBad} aria-describedby="ch-target-err" className="fn-field" />
-                <p id="ch-target-err" role="alert" className="mt-1 min-h-4 text-xs font-semibold text-red-400">
+                <p id="ch-target-err" role="alert" className="mt-1 min-h-4 text-xs font-semibold text-orange-400">
                   {targetBad ? `Pick 1 to ${maxTarget}. ${mode === "total" ? `${data.sharing || 1} ${(data.sharing || 1) === 1 ? "person" : "people"} can train at most ${maxTarget} days in ${days}.` : ""}` : ""}
                 </p>
               </div>

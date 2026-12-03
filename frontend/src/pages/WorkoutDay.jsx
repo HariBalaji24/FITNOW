@@ -174,7 +174,7 @@ const Workoutforeachday = () => {
   const totalKcal = exercises.reduce((n, e) => n + (e.kcal || 0), 0);
   const pct = exercises.length ? completed / exercises.length : 0;
   const hasDay = (n) => Array.isArray(week) && week.some((d) => Number(d.day) === n);
-  const dayLink = "rounded-md border border-white/20 px-4 py-2 text-sm font-semibold text-white/75 transition-colors hover:border-gold hover:text-gold";
+  const dayLink = "inline-flex min-h-11 items-center rounded-md border border-white/20 px-4 py-2 text-sm font-semibold text-white/75 transition-colors hover:border-gold hover:text-gold";
 
   return (
     <>
@@ -193,7 +193,7 @@ const Workoutforeachday = () => {
       />
       <Page flush>
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-          <Link to="/workouts" className="font-semibold text-white/70 transition-colors hover:text-gold">
+          <Link to="/workouts" className="inline-flex min-h-11 items-center font-semibold text-white/70 transition-colors hover:text-gold">
             ← All days
           </Link>
           <nav aria-label="Other days" className="flex gap-2">

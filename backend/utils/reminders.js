@@ -38,11 +38,12 @@ export function startReminderEmails() {
         }
       };
 
-      const candidates = await db.query(
-        `SELECT p.user_id, p.reminder_time, p.reminder_tz, to_char(p.last_emailed,'YYYY-MM-DD') AS last_emailed, u.email, u.name
+      const sql = (tz) =>
+        `SELECT p.user_id, p.reminder_time, ${tz}, to_char(p.last_emailed,'YYYY-MM-DD') AS last_emailed, u.email, u.name
          FROM user_prefs p JOIN userdetails u ON u.user_id = p.user_id
-         WHERE p.email_enabled`
-      );
+         WHERE p.email_enabled`;
+      // Before the reminder_tz column exists (npm run db:init), everyone is on IST
+      const candidates = await db.query(sql("p.reminder_tz")).catch((err) => (err.code === "42703" ? db.query(sql(`'${TZ}' AS reminder_tz`)) : Promise.reject(err)));
       const due = {
         rows: candidates.rows
           .map((u) => ({ ...u, ...where(u.reminder_tz || TZ) }))

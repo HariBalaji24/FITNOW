@@ -10,7 +10,7 @@ const WeekStats = ({ stats, card }) => {
     {stats?.perDay && (
       <Rise className={`${card} lg:col-span-2`}>
         <h2 className="font-display text-3xl font-extrabold uppercase">Your week at a glance</h2>
-        <div className="mt-5 overflow-x-auto">
+        <div className="relative mt-5 overflow-x-auto">
           <table className="w-full min-w-[30rem] text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-white/50">
               <tr>
@@ -52,7 +52,7 @@ const WeekStats = ({ stats, card }) => {
                 <span className="capitalize text-white/70">{g}</span>
                 <span className="relative h-3 rounded-full bg-white/10">
                   <span className="absolute inset-y-0 rounded-full bg-white/15" style={{ left: `${(lo / maxSets) * 100}%`, width: `${((hi - lo) / maxSets) * 100}%` }} />
-                  <span className={`absolute inset-y-0 left-0 rounded-full ${n === 0 ? "bg-red-400" : "bg-gold"}`} style={{ width: `${Math.max(n > 0 ? 2 : 0, (n / maxSets) * 100)}%` }} />
+                  <span className={`absolute inset-y-0 left-0 rounded-full ${n === 0 ? "bg-orange-400" : "bg-gold"}`} style={{ width: `${Math.max(n > 0 ? 2 : 0, (n / maxSets) * 100)}%` }} />
                 </span>
                 <span className="text-right font-semibold">{n}</span>
               </li>

@@ -169,7 +169,7 @@ const AiCoach = () => {
                       </span>
                       <p
                         className={`on-dark min-w-0 max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-tl-md border px-4 py-3 text-base leading-relaxed text-white/95 md:max-w-[80%] md:px-5 md:py-3.5 ${
-                          msg.failed ? "border-red-400/40 bg-red-950/30" : "border-white/10 bg-navy"
+                          msg.failed ? "border-orange-400/40 bg-orange-950/30" : "border-white/10 bg-navy"
                         }`}
                       >
                         {msg.ai}

@@ -56,7 +56,7 @@ const ExerciseRow = ({ e, i, count, setEx, move, removeEx }) => (
         <button type="button" onClick={() => move(i, 1)} disabled={i === count - 1} className="min-h-11 transition-colors hover:text-gold disabled:opacity-30">
           Move down
         </button>
-        <button type="button" onClick={() => removeEx(e.id)} className="min-h-11 transition-colors hover:text-red-400">
+        <button type="button" onClick={() => removeEx(e.id)} className="min-h-11 transition-colors hover:text-orange-400">
           Remove
         </button>
       </div>

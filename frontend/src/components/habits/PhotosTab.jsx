@@ -103,7 +103,7 @@ const PhotosTab = () => {
           {busy ? "Uploading" : "Choose photo"}
         </Btn>
         {error && (
-          <p role="alert" className="mt-3 text-sm font-semibold text-red-400">
+          <p role="alert" className="mt-3 text-sm font-semibold text-orange-400">
             {error}
           </p>
         )}

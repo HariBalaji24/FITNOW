@@ -157,7 +157,7 @@ const BodyTab = () => {
                 }}
               />
               {errors[f.key] && (
-                <span id={`err-${f.key}`} role="alert" className="mt-1 block text-xs font-semibold normal-case tracking-normal text-red-400">
+                <span id={`err-${f.key}`} role="alert" className="mt-1 block text-xs font-semibold normal-case tracking-normal text-orange-400">
                   {errors[f.key]}
                 </span>
               )}
@@ -165,7 +165,7 @@ const BodyTab = () => {
           ))}
         </div>
         {errors.form && (
-          <p role="alert" className="mt-4 text-sm font-semibold text-red-400">
+          <p role="alert" className="mt-4 text-sm font-semibold text-orange-400">
             {errors.form}
           </p>
         )}
@@ -188,7 +188,7 @@ const BodyTab = () => {
           </div>
 
           <h3 className="mt-10 font-display text-3xl font-black uppercase">History</h3>
-          <div className="on-dark mt-4 overflow-x-auto rounded-2xl border border-white/10 bg-navy">
+          <div className="on-dark relative mt-4 overflow-x-auto rounded-2xl border border-white/10 bg-navy">
             <table className="w-full min-w-[30rem] text-left text-sm">
               <thead className="text-xs uppercase tracking-wider text-white/55">
                 <tr>

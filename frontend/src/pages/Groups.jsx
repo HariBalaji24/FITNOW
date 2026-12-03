@@ -145,7 +145,7 @@ const Groups = () => {
               className="fn-field font-display text-3xl font-extrabold uppercase tracking-[0.3em]"
             />
             {joinError && (
-              <p id="join-error" role="alert" className="mt-3 text-sm font-semibold text-red-400">
+              <p id="join-error" role="alert" className="mt-3 text-sm font-semibold text-orange-400">
                 {joinError}
               </p>
             )}

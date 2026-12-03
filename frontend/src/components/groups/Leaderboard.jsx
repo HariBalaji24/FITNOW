@@ -114,7 +114,7 @@ const Leaderboard = ({ members, isOwner, onRemove }) => {
                       <button
                         onClick={() => onRemove(m.user_id)}
                         aria-label={`Remove ${m.name}`}
-                        className="rounded-md border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/70 transition-colors hover:border-red-400 hover:text-red-400"
+                        className="rounded-md border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/70 transition-colors hover:border-orange-400 hover:text-orange-400"
                       >
                         Remove
                       </button>
@@ -135,7 +135,7 @@ const Leaderboard = ({ members, isOwner, onRemove }) => {
                 <button
                   onClick={() => onRemove(m.user_id)}
                   aria-label={`Remove ${m.name}`}
-                  className="rounded-md border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/70 transition-colors hover:border-red-400 hover:text-red-400"
+                  className="rounded-md border border-white/20 px-2.5 py-1 text-xs font-semibold text-white/70 transition-colors hover:border-orange-400 hover:text-orange-400"
                 >
                   Remove
                 </button>

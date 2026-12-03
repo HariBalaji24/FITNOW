@@ -119,7 +119,7 @@ const GroupPlan = ({ groupId }) => {
             {data.canSet && (
               <button
                 onClick={() => window.confirm("Remove the group plan? People who follow it keep the plan they have now.") && clear.mutate()}
-                className="text-sm font-semibold text-white/55 underline underline-offset-4 transition-colors hover:text-red-400"
+                className="text-sm font-semibold text-white/55 underline underline-offset-4 transition-colors hover:text-orange-400"
               >
                 Remove group plan
               </button>
@@ -291,7 +291,7 @@ const Shared = ({ groupId }) => {
                     )}
                     <button
                       onClick={() => window.confirm("Remove this shared workout?") && remove.mutate(w.id)}
-                      className="text-xs font-semibold text-white/50 underline underline-offset-4 hover:text-red-400"
+                      className="text-xs font-semibold text-white/50 underline underline-offset-4 hover:text-orange-400"
                       aria-label={`Remove ${w.focus}`}
                     >
                       Remove
