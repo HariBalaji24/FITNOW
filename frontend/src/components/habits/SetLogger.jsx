@@ -9,7 +9,7 @@ const fmtSet = (s) => `${s.weight > 0 ? `${s.weight} kg` : "Bodyweight"} × ${s.
 
 /* Set-by-set log for one exercise.
    `info` is { today, last, best } from the server; `onChange` refreshes it. */
-const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogged }) => {
+const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogged, locked = false }) => {
   const { id, token, url } = ctx;
   const headers = { Authorization: `Bearer ${token}` };
   const today = info?.today ?? [];
@@ -27,6 +27,7 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
 
   const add = async (e) => {
     e.preventDefault();
+    if (locked) return setError("Start the session timer at the top first, then log your sets.");
     // Weight is optional (bands and bodyweight moves), but when given it must make sense
     const w = weight.trim() === "" ? 0 : Number(weight);
     const n = Number(reps);
@@ -37,8 +38,8 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
     try {
       const r = await axios.post(`${url}/sets/${id}`, { exercise, day, reps: n, weight: w }, { headers });
       if (r.data.isPr) toast.success(`New record: ${r.data.weight} kg`, { icon: "🏆", duration: 3500 });
-      await onChange();
-      onSetLogged?.();
+      const fresh = await onChange();
+      onSetLogged?.(fresh);
     } catch (err) {
       setError(err.response?.data?.message || "Could not save that set. Check your connection and try again.");
     } finally {

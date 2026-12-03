@@ -97,8 +97,9 @@ export const RestBar = ({ timer }) => {
 
 const REST_CHOICES = [45, 60, 90, 120, 180];
 
-/* Session stopwatch plus the rest length picker. */
-export const SessionBar = ({ timer }) => {
+/* The session stopwatch. Lives in the page so the rest of the screen can react to it:
+   `active` turns true once the person has pressed Start, and it freezes when the workout is finished. */
+export function useSessionClock(finished = false) {
   const [startedAt, setStartedAt] = useState(null);
   const [elapsedBefore, setElapsedBefore] = useState(0);
   const [now, setNow] = useState(Date.now());
@@ -110,6 +111,17 @@ export const SessionBar = ({ timer }) => {
   }, [startedAt]);
 
   const elapsed = elapsedBefore + (startedAt ? Math.floor((now - startedAt) / 1000) : 0);
+
+  // The workout is over (everything ticked, or finished early): freeze the stopwatch where it is.
+  const [wasFinished, setWasFinished] = useState(false);
+  if (finished !== wasFinished) {
+    setWasFinished(finished);
+    if (finished && startedAt) {
+      setElapsedBefore(elapsed);
+      setStartedAt(null);
+    }
+  }
+
   const toggle = () => {
     if (startedAt) {
       setElapsedBefore(elapsed);
@@ -119,27 +131,46 @@ export const SessionBar = ({ timer }) => {
       setStartedAt(Date.now());
     }
   };
+  const start = () => {
+    if (!startedAt) toggle();
+  };
+  const reset = () => {
+    setElapsedBefore(0);
+    if (startedAt) {
+      setNow(Date.now());
+      setStartedAt(Date.now());
+    }
+  };
+
+  return { elapsed, running: startedAt !== null, active: elapsed > 0 || startedAt !== null, toggle, start, reset };
+}
+
+/* Session stopwatch plus the rest length picker. */
+export const SessionBar = ({ timer, session, finished = false }) => {
+  const { elapsed, running, toggle, reset } = session;
 
   return (
     <div className="on-dark mb-10 flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl border border-white/10 bg-navy p-5">
-      <div className="flex items-center gap-4">
-        <div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="basis-full">
           <p className="text-xs font-bold uppercase tracking-wider text-white/60">Session</p>
-          <p className="font-display text-5xl font-black leading-none" role="timer" aria-live="off">
+          <p className="font-display text-5xl font-black leading-none tabular-nums" role="timer" aria-live="off">
             {clock(elapsed)}
           </p>
         </div>
-        <button onClick={toggle} className="min-h-11 min-w-11 rounded-md bg-gold px-4 py-2 text-sm font-bold uppercase tracking-wider text-ink">
-          {startedAt ? "Pause" : elapsed ? "Resume" : "Start"}
-        </button>
-        {elapsed > 0 && !startedAt && (
-          <button
-            onClick={() => setElapsedBefore(0)}
-            className="min-h-11 min-w-11 rounded-md border border-white/30 px-3 py-2 text-sm font-bold uppercase tracking-wider hover:border-gold hover:text-gold"
-          >
-            Reset
+        {finished ? (
+          <span className="rounded-md border border-gold px-4 py-2 text-sm font-bold uppercase tracking-wider text-gold">Finished</span>
+        ) : (
+          <button onClick={toggle} className="min-h-11 w-24 rounded-md bg-gold px-4 py-2 text-sm font-bold uppercase tracking-wider text-ink">
+            {running ? "Pause" : elapsed ? "Resume" : "Start"}
           </button>
         )}
+        <button
+          onClick={reset} disabled={elapsed === 0} aria-label="Reset the session timer"
+          className="min-h-11 rounded-md border border-white/30 px-3 py-2 text-sm font-bold uppercase tracking-wider hover:border-gold hover:text-gold disabled:opacity-30 disabled:hover:border-white/30 disabled:hover:text-inherit"
+        >
+          Reset
+        </button>
       </div>
 
       <div>

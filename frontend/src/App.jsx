@@ -24,6 +24,7 @@ const GroupDetail = lazy(() => import("./pages/GroupDetail"));
 const PlanChoice = lazy(() => import("./pages/PlanChoice"));
 const Builder = lazy(() => import("./pages/Builder"));
 const Review = lazy(() => import("./pages/Review"));
+const Muscles = lazy(() => import("./pages/Muscles"));
 
 const PageLoading = () => (
   <div role="status" aria-live="polite" className="flex min-h-[60vh] items-center justify-center">
@@ -86,6 +87,7 @@ function App() {
           <Route path="/workouts/build" element={<Builder/>} />
           <Route path="/workouts/review" element={<Review/>} />
           <Route path="/workouts/:day" element={<Workoutforeachday/>} />
+          <Route path="/muscles" element={<Muscles/>} />
           <Route path="/dietplan" element={<Diet/>} />
           <Route path="/profile" element={<Profile/>} />
           <Route path="/aicoach" element={<AiCoach/>} />

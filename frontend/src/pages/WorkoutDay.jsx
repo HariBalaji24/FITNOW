@@ -10,7 +10,8 @@ import { parseExercises, isRestDay } from "../lib/plan";
 import press from "../assets/photos/press.webp";
 import SetLogger from "../components/habits/SetLogger";
 import AddExercise from "../components/builder/AddExercise";
-import { RestBar, SessionBar, useRestTimer } from "../components/habits/Timers";
+import PartialDone from "../components/habits/PartialDone";
+import { RestBar, SessionBar, useRestTimer, useSessionClock } from "../components/habits/Timers";
 
 const Workoutforeachday = () => {
   const { day: dayParam } = useParams();
@@ -99,8 +100,10 @@ const Workoutforeachday = () => {
     try {
       const res = await axios.get(`${url}/sets/${id}`, { params: { exercise: list }, paramsSerializer: { indexes: null } });
       setSets(res.data);
+      return res.data;
     } catch (err) {
       console.log(err);
+      return null;
     }
   }, [id, url, names]);
 
@@ -134,9 +137,16 @@ const Workoutforeachday = () => {
     saveDay(asList.filter((_, k) => k !== i), "Exercise removed");
   };
 
+  const loggedCount = (name, data = sets) => data?.[name]?.today?.length ?? 0;
+  const finished = allDone;
+  const session = useSessionClock(finished);
+  const locked = !session.active && !finished;
+
   const toggleDone = async (index, name) => {
     const next = !done[index];
+    if (next && locked) return toast.error("Press Start on the session timer first, then tick exercises off.");
     setDone((prev) => ({ ...prev, [index]: next }));
+    if (next && completed + 1 === exercises.length) timer.stop(); // last one ticked: stop the clocks
     try {
       await axios.post(`${url}/workoutdone/${id}`, { day: dayNo, exercise: index, isdone: next, name });
       refreshStreak();
@@ -144,6 +154,16 @@ const Workoutforeachday = () => {
       setDone((prev) => ({ ...prev, [index]: !next })); // put it back, the save did not happen
       toast.error(error.response?.data?.message || "Could not save that. Try again.");
     }
+  };
+
+  /* A set was logged. Finished all planned sets: tick the exercise. Otherwise it still counts, as a partial. */
+  const afterSet = (index, ex, fresh) => {
+    const n = loggedCount(ex.name, fresh);
+    const complete = ex.sets ? n >= ex.sets : false;
+    if (complete && !done[index]) toggleDone(index, ex.name);
+    const everything = exercises.every((_, i) => (i === index ? complete || done[i] : done[i]));
+    if (everything) timer.stop();
+    else timer.start();
   };
 
   if (!token) return <SignInGate image={press} title="Your session." body="Sign in to see today's workout." />;
@@ -192,6 +212,16 @@ const Workoutforeachday = () => {
         }
       />
       <Page flush>
+        {!rest && locked && (
+          <div role="status" className="on-dark mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/50 bg-gold/10 px-4 py-3 text-sm">
+            <p className="font-semibold">
+              <span className="text-gold">Heads up:</span> start the session timer to save your workout. Sets and ticks are only saved once it is running.
+            </p>
+            <button onClick={session.start} className="min-h-11 rounded-md bg-gold px-4 text-xs font-bold uppercase tracking-wider text-ink">
+              Start session
+            </button>
+          </div>
+        )}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <Link to="/workouts" className="inline-flex min-h-11 items-center font-semibold text-white/70 transition-colors hover:text-gold">
             ← All days
@@ -235,7 +265,7 @@ const Workoutforeachday = () => {
               </div>
 
               <div className="[&>div]:mb-0">
-                <SessionBar timer={timer} />
+                <SessionBar timer={timer} session={session} finished={finished} />
               </div>
 
               {adj ? (
@@ -319,6 +349,9 @@ const Workoutforeachday = () => {
                           <span className="rounded-full bg-gold px-3 py-1 text-ink">{ex.sets && ex.reps ? `${ex.sets} × ${ex.reps}` : ex.scheme || "–"}</span>
                           {ex.muscles && <span className="rounded-full border border-white/20 px-3 py-1 text-white/80">{ex.muscles}</span>}
                           {ex.kcal && <span className="rounded-full border border-white/20 px-3 py-1 text-white/80">~{ex.kcal} kcal</span>}
+                          {ex.sets > 0 && isDone && loggedCount(ex.name) > 0 && loggedCount(ex.name) < ex.sets && (
+                            <span className="rounded-full border border-gold/60 px-3 py-1 text-gold">Partial: {loggedCount(ex.name)} of {ex.sets} sets</span>
+                          )}
                         </p>
 
                         {ex.note && <p className="mt-3 text-sm leading-relaxed text-white/70">{ex.note.charAt(0).toUpperCase() + ex.note.slice(1)}</p>}
@@ -331,8 +364,24 @@ const Workoutforeachday = () => {
                           info={sets[ex.name]}
                           ctx={{ id, token, url }}
                           onChange={loadSets}
-                          onSetLogged={() => timer.start()}
+                          onSetLogged={(fresh) => afterSet(index, ex, fresh)}
+                          locked={locked}
                         />
+
+                        {!isDone && (
+                          <PartialDone
+                            exercise={ex.name}
+                            day={plan.day}
+                            plannedSets={ex.sets}
+                            plannedReps={ex.reps}
+                            ctx={{ id, token, url }}
+                            locked={locked}
+                            onSaved={async () => {
+                              await loadSets();
+                              await toggleDone(index, ex.name);
+                            }}
+                          />
+                        )}
                       </div>
                     </motion.li>
                   );
@@ -342,7 +391,7 @@ const Workoutforeachday = () => {
           </div>
         )}
       </Page>
-      <RestBar timer={timer} />
+      {!finished && <RestBar timer={timer} />}
     </>
   );
 };

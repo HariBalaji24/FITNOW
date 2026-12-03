@@ -287,6 +287,24 @@ export const removeMember = async (req, res) => {
   }
 };
 
+/* Owner only: change the group's name. */
+export const renameGroup = async (req, res) => {
+  try {
+    const groupId = Number(req.params.id);
+    const me = await membership(groupId, req.userId);
+    if (!me) return res.status(404).json({ message: "Group not found" });
+    if (me.role !== "owner") return res.status(403).json({ message: "Only the owner can rename the group" });
+    const name = String(req.body.name || "").trim();
+    if (name.length < 2 || name.length > 40) {
+      return res.status(400).json({ message: "Give the group a name of 2 to 40 characters" });
+    }
+    await db.query("UPDATE groups SET name=$1 WHERE id=$2", [name, groupId]);
+    res.json({ ok: true, name });
+  } catch (err) {
+    fail(res, err, "Could not rename the group");
+  }
+};
+
 export const deleteGroup = async (req, res) => {
   try {
     const groupId = Number(req.params.id);

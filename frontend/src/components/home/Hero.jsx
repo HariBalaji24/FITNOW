@@ -14,22 +14,22 @@ const Hero = ({ start }) => {
 
   return (
     <section ref={heroRef} className="on-dark relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink">
-        <motion.div style={{ y: reduce ? 0 : photoY }} className="absolute inset-y-0 right-0 -z-10 w-full md:w-[62%]">
+        <motion.div style={{ y: reduce ? 0 : photoY }} className="absolute inset-x-0 top-0 -z-10 h-[62%] md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[62%]">
           <motion.img
             src={hero}
             alt=""
             initial={reduce ? false : { scale: 1.12, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 1.6, ease: EASE }}
-            className="h-full w-full -scale-x-100 object-cover object-[100%_20%]"
+            className="h-full w-full -scale-x-100 object-cover object-[58%_10%] md:object-[100%_20%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/30 to-transparent md:from-ink md:via-ink/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-transparent md:from-ink md:via-ink/20" />
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/40" />
         </motion.div>
 
         <motion.div
           style={{ y: reduce ? 0 : textY }}
-          className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pb-10 pt-32 md:px-10"
+          className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pb-10 pt-[min(52svh,28rem)] md:px-10 md:pt-32"
         >
           <motion.p
             initial={reduce ? false : { opacity: 0 }}

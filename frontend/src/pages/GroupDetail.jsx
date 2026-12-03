@@ -12,6 +12,7 @@ import Feed from "../components/groups/Feed";
 import Challenges from "../components/groups/Challenges";
 import Plans from "../components/groups/Plans";
 import Recap from "../components/groups/Recap";
+import RenameGroup from "../components/groups/RenameGroup";
 import { errorText } from "../components/groups/util";
 
 const TABS = [
@@ -117,6 +118,13 @@ const GroupDetail = () => {
       else await reload();
     });
   };
+
+  const rename = (name) =>
+    run(async () => {
+      await axios.put(`${url}/groups/${id}`, { name });
+      qc.invalidateQueries({ queryKey: ["groups"] });
+      await reload();
+    }, "Group renamed");
 
   const remove = () => {
     if (!window.confirm("Delete this group for everyone?")) return;
@@ -232,6 +240,7 @@ const GroupDetail = () => {
           >
             Leave group
           </button>
+          {group.isOwner && <RenameGroup name={group.name} busy={act.isPending} onSave={rename} />}
           {group.isOwner && (
             <button onClick={remove} className="border-b-2 border-orange-400/50 pb-0.5 font-semibold text-orange-400 transition-colors hover:border-orange-400">
               Delete group

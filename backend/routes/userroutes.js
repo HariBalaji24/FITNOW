@@ -73,7 +73,7 @@ router.route("/photos/:user_id/:item_id").delete(requireSelf, habits.deletePhoto
 
 router.route("/groups").get(requireAuth, groups.listGroups).post(requireAuth, groups.createGroup)
 router.route("/groups/join").post(requireAuth, groups.joinGroup)
-router.route("/groups/:id").get(requireAuth, groups.getGroup).delete(requireAuth, groups.deleteGroup)
+router.route("/groups/:id").get(requireAuth, groups.getGroup).put(requireAuth, groups.renameGroup).delete(requireAuth, groups.deleteGroup)
 router.route("/groups/:id/code").post(requireAuth, groups.regenerateCode)
 router.route("/groups/:id/me").put(requireAuth, groups.setSharing)
 router.route("/groups/:id/members/:userId").delete(requireAuth, groups.removeMember)

@@ -8,6 +8,7 @@ import { Flame } from "./habits/StreakPanel";
 const links = [
   { label: "Today", to: "/today" },
   { label: "Workouts", to: "/workouts" },
+  { label: "Muscles", to: "/muscles" },
   { label: "Diet", to: "/dietplan" },
   { label: "AI Coach", to: "/aicoach" },
   { label: "Progress", to: "/progress" },
