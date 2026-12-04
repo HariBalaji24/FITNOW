@@ -4,7 +4,7 @@ import { EASE } from "../ui";
 /* Small dependency-free charts. Each carries a text description for screen readers. */
 
 const GOLD = "#c6f432";
-export const GREENS = ["#c6f432", "#8fb81f", "#5c7a12", "#e3fb9c", "#3f550c"];
+export const GREENS = ["#c6f432", "#8fb81f", "#8fb81f", "#e3fb9c", "#3f550c"];
 
 /* Concentric progress rings. rings: [{ value, max, color }] outermost first. */
 export const Rings = ({ rings, label, size = 190 }) => {
@@ -74,7 +74,7 @@ export const Bars = ({ data, unit = "", label, height = 150 }) => {
           <div key={d.label + i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
             <span className="text-[11px] font-bold text-white/60">{d.value > 0 ? d.value : ""}</span>
             <motion.span
-              className={`w-full rounded-md ${d.highlight ? "bg-gold" : d.value > 0 ? "bg-gradient-to-t from-[#5c7a12] to-[#a8d62a]" : "bg-white/10"}`}
+              className={`w-full rounded-md ${d.highlight ? "bg-gold" : d.value > 0 ? "bg-gradient-to-t from-[#8fb81f] to-[#e3fb9c]" : "bg-white/10"}`}
               initial={{ height: 0 }}
               animate={{ height: `${Math.max(d.value > 0 ? 8 : 4, (d.value / max) * 100)}%` }}
               transition={{ duration: 0.9, ease: EASE, delay: 0.1 + i * 0.05 }}
@@ -126,5 +126,75 @@ export const Spark = ({ points, label, height = 110 }) => {
       />
       <circle cx={x(points.length - 1)} cy={y(vals[vals.length - 1])} r="4.5" fill={GOLD} />
     </svg>
+  );
+};
+
+const shortDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/* Line chart with a y axis, date labels and one or two series. series: [{ name, color, dashed, points: [{ on, v }] }] */
+export const LineChart = ({ series, unit = "", label, height = 220 }) => {
+  const W = 640;
+  const H = height;
+  const L = 44;
+  const R = 12;
+  const T = 12;
+  const B = 26;
+  const all = series.flatMap((s) => s.points);
+  const dates = [...new Set(all.map((p) => p.on))].sort();
+  const vals = all.map((p) => p.v);
+  let lo = Math.min(...vals);
+  let hi = Math.max(...vals);
+  if (lo === hi) { lo = Math.max(0, lo - 5); hi += 5; }
+  const pad = (hi - lo) * 0.12;
+  lo = Math.max(0, lo - pad);
+  hi += pad;
+  const x = (on) => L + (dates.length > 1 ? (dates.indexOf(on) / (dates.length - 1)) * (W - L - R) : (W - L - R) / 2);
+  const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const ticks = [0, 0.5, 1].map((t) => lo + (hi - lo) * t);
+  const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.on).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#fff" strokeOpacity="0.09" />
+          <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="12" fill="#fff" fillOpacity="0.55">{Math.round(t)}{unit}</text>
+        </g>
+      ))}
+      {[dates[0], dates[dates.length - 1]].filter((d, i, a) => d && a.indexOf(d) === i).map((d, i) => (
+        <text key={d} x={x(d)} y={H - 6} textAnchor={i === 0 && dates.length > 1 ? "start" : "end"} fontSize="12" fill="#fff" fillOpacity="0.55">{shortDate(d)}</text>
+      ))}
+      {series.map((s) => (
+        <g key={s.name}>
+          {s.points.length > 1 && (
+            <motion.path d={path(s.points)} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={s.dashed ? "6 6" : undefined}
+              {...(s.dashed ? { initial: { opacity: 0 }, animate: { opacity: 1 } } : { initial: { pathLength: 0 }, animate: { pathLength: 1 } })} transition={{ duration: 1.1, ease: EASE }} />
+          )}
+          {s.points.map((p) => (
+            <circle key={p.on} cx={x(p.on)} cy={y(p.v)} r="4" fill={s.color}><title>{`${s.name}: ${p.v}${unit} on ${shortDate(p.on)}`}</title></circle>
+          ))}
+        </g>
+      ))}
+    </svg>
+  );
+};
+
+/* Horizontal bars, longest first. data: [{ label, value, hint, highlight }] */
+export const HBars = ({ data, unit = "", label }) => {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <ul className="space-y-3" aria-label={label}>
+      {data.map((d, i) => (
+        <li key={d.label}>
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate font-semibold">{d.label}</span>
+            <span className="shrink-0 font-bold text-gold">{d.value}{unit}</span>
+          </div>
+          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/10">
+            <motion.div className={`h-full rounded-full ${d.highlight ? "bg-gold" : "bg-[#8fb81f]"}`} initial={{ width: 0 }} animate={{ width: `${(d.value / max) * 100}%` }} transition={{ duration: 0.9, ease: EASE, delay: 0.05 * i }} />
+          </div>
+          {d.hint && <p className="mt-1 text-xs text-white/55">{d.hint}</p>}
+        </li>
+      ))}
+    </ul>
   );
 };

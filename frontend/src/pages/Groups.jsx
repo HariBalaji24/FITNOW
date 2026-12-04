@@ -4,7 +4,8 @@ import axios from "axios";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Context } from "../context/context";
-import { Page, PageHero, SignInGate, Btn, Rise } from "../components/ui";
+import { ROUTES } from "../lib/routes";
+import { Page, PageHero, SignInGate, Btn, Rise, PanelSkeleton } from "../components/ui";
 import dumbbell from "../assets/photos/dumbbell.webp";
 import { groupPhoto, GROUP_PHOTOS } from "../lib/photos";
 
@@ -61,7 +62,7 @@ const Groups = () => {
       const r = await axios.post(`${url}/groups`, { name }, auth);
       queryClient.invalidateQueries({ queryKey: ["groups"] });
       toast.success("Group created");
-      navigate(`/groups/${r.data.id}`);
+      navigate(ROUTES.group(r.data.id));
     } catch (err) {
       toast.error(err.response?.data?.message || "Could not create the group");
     } finally {
@@ -79,7 +80,7 @@ const Groups = () => {
       sessionStorage.removeItem(PENDING_KEY);
       queryClient.invalidateQueries({ queryKey: ["groups"] });
       toast.success(r.data.already ? "You are already in this group" : "You joined the group");
-      navigate(`/groups/${r.data.id}`);
+      navigate(ROUTES.group(r.data.id));
     } catch (err) {
       setJoinError(
         err.response?.status === 404
@@ -91,7 +92,8 @@ const Groups = () => {
     }
   };
 
-  const card = "rounded-2xl border border-white/10 bg-navy p-6";
+  const card = "rounded-2xl border border-white/10 bg-navy p-5";
+  const h = "font-display text-2xl font-extrabold uppercase leading-none";
 
   return (
     <>
@@ -103,103 +105,108 @@ const Groups = () => {
         sub="Make a group, share the code, and see each other's workouts. It is harder to skip a day when your friends can see."
       />
       <Page flush>
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           <Rise as="form" onSubmit={create} className={card}>
-            <h2 className="font-display text-3xl font-extrabold uppercase">Create a group</h2>
-            <p className="mt-2 text-sm text-white/65">You get a code to share with friends.</p>
-            <label htmlFor="group-name" className="mt-5 block text-sm font-semibold text-white/60">
-              Group name
-            </label>
-            <input
-              id="group-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={40}
-              placeholder="Morning lifters"
-              className="fn-field"
-            />
-            <Btn type="submit" className="mt-6" disabled={busy || name.trim().length < 2}>
-              Create group
-            </Btn>
+            <h2 className={h}>Create a group</h2>
+            <p className="mt-1.5 text-xs text-white/60">You get a code to share with friends.</p>
+            <label htmlFor="group-name" className="sr-only">Group name</label>
+            <div className="mt-4 flex gap-2">
+              <input
+                id="group-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={40}
+                placeholder="Morning lifters…"
+                name="group-name"
+                autoComplete="off"
+                className="fn-field !mt-0 min-w-0 flex-1"
+              />
+              <Btn type="submit" disabled={busy || name.trim().length < 2}>
+                Create
+              </Btn>
+            </div>
           </Rise>
 
           <Rise as="form" onSubmit={join} delay={0.08} className={card}>
-            <h2 className="font-display text-3xl font-extrabold uppercase">Join with a code</h2>
-            <p className="mt-2 text-sm text-white/65">
+            <h2 className={h}>Join with a code</h2>
+            <p className="mt-1.5 text-xs text-white/60">
               {linkCode ? "You opened an invite link. Check the code and join." : "Ask the group owner for the 6-character code."}
             </p>
-            <label htmlFor="group-code" className="mt-5 block text-sm font-semibold text-white/60">
-              Invite code
-            </label>
-            <input
-              id="group-code"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
-                setJoinError("");
-              }}
-              placeholder="K7QX2M"
-              autoComplete="off"
-              aria-invalid={!!joinError}
-              aria-describedby={joinError ? "join-error" : undefined}
-              className="fn-field font-display text-3xl font-extrabold uppercase tracking-[0.3em]"
-            />
+            <label htmlFor="group-code" className="sr-only">Invite code</label>
+            <div className="mt-4 flex gap-2">
+              <input
+                id="group-code"
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
+                  setJoinError("");
+                }}
+                placeholder="K7QX2M…"
+                name="invite-code"
+                spellCheck={false}
+                autoCapitalize="characters"
+                autoComplete="off"
+                aria-invalid={!!joinError}
+                aria-describedby={joinError ? "join-error" : undefined}
+                className="fn-field !mt-0 min-w-0 flex-1 font-display text-xl font-extrabold uppercase tracking-[0.25em]"
+              />
+              <Btn type="submit" disabled={busy || code.length !== 6}>
+                Join
+              </Btn>
+            </div>
             {joinError && (
-              <p id="join-error" role="alert" className="mt-3 text-sm font-semibold text-orange-400">
+              <p id="join-error" role="alert" className="mt-2 text-xs font-semibold text-orange-400">
                 {joinError}
               </p>
             )}
-            <Btn type="submit" className="mt-6" disabled={busy || code.length !== 6}>
-              Join group
-            </Btn>
           </Rise>
         </div>
 
-        <h2 className="mb-5 mt-16 font-display text-4xl font-black uppercase">Your groups</h2>
+        <div className="mb-3 mt-8 flex items-baseline justify-between">
+          <h2 className="font-display text-3xl font-black uppercase">Your groups</h2>
+          {groups?.length > 0 && <span className="text-xs font-semibold uppercase tracking-wider text-white/50">{groups.length} total</span>}
+        </div>
         {groups === null ? (
-          <p className="text-white/60" role="status">
-            Loading groups
-          </p>
+          <PanelSkeleton label="Loading groups" rows={2} />
         ) : groups.length === 0 ? (
           <div>
-            <ul className="grid gap-3 sm:grid-cols-3" aria-hidden="true">
+            <ul className="grid grid-cols-3 gap-2" aria-hidden="true">
               {GROUP_PHOTOS.map((src, n) => (
-                <li key={n} className="overflow-hidden rounded-2xl border border-white/10">
-                  <img src={src} alt="" loading="lazy" className="h-44 w-full object-cover sm:h-56" />
+                <li key={n} className="overflow-hidden rounded-xl border border-white/10">
+                  <img src={src} alt="" width={426} height={284} loading="lazy" className="h-28 w-full object-cover sm:h-36" />
                 </li>
               ))}
             </ul>
-            <p className="mt-5 max-w-md text-white/70">You are not in a group yet. Create one above, or join with a code.</p>
+            <p className="mt-4 text-sm text-white/70">No groups yet. Create one above or join with a code.</p>
           </div>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 md:grid-cols-2">
             {groups.map((g) => (
               <li key={g.id}>
+                
                 <Link
-                  to={`/groups/${g.id}`}
-                  className="group on-dark block overflow-hidden rounded-2xl border border-white/10 bg-navy transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/60"
+                  to={ROUTES.group(g.id)}
+                  className={`group on-dark flex items-center gap-4 rounded-2xl border border-white/10 bg-navy p-2.5 pr-4 transition-[transform,border-color,background-color,color,box-shadow,opacity] duration-300 hover:-translate-y-0.5 hover:border-gold/60 ${g.muted ? "opacity-70" : ""}`}
                 >
-                  <span className="relative block h-36 overflow-hidden">
-                    <img src={groupPhoto(g.id)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
-                    <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy to-transparent" />
-                  </span>
-                  <span className={`block p-6 pt-4 ${g.muted ? "opacity-70" : ""}`}>
-                  <p className="font-display text-3xl font-extrabold uppercase leading-tight">{g.name}</p>
-                  <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/60">
-                    <span>
-                      {g.members} {g.members === 1 ? "member" : "members"}
-                      {g.role === "owner" ? " · You own this group" : ""}
-                    </span>
-                    {g.fresh > 0 && (
-                      <span className="rounded-full bg-gold px-2 py-0.5 text-xs font-bold text-ink">
-                        {g.fresh} new {g.fresh === 1 ? "workout" : "workouts"}
+                  <img src={groupPhoto(g.id)} alt="" width={96} height={96} loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover sm:h-24 sm:w-24" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-display text-2xl font-extrabold uppercase leading-tight">{g.name}</span>
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/60">
+                      <span>
+                        {g.members} {g.members === 1 ? "member" : "members"}
+                        {g.role === "owner" ? " · Owner" : ""}
                       </span>
-                    )}
-                    {g.muted && <span className="rounded-full border border-white/25 px-2 py-0.5 text-xs font-semibold">Muted</span>}
-                  </p>
-                  <span className="mt-5 inline-block text-xs font-bold uppercase tracking-wider text-gold">Open →</span>
+                      {g.fresh > 0 && (
+                        <span className="rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-ink">
+                          {g.fresh} new
+                        </span>
+                      )}
+                      {g.muted && <span className="rounded-full border border-white/25 px-2 py-0.5 text-[11px] font-semibold">Muted</span>}
+                    </span>
                   </span>
+                  <span aria-hidden="true" className="text-xl text-gold transition-transform group-hover:translate-x-1">→</span>
                 </Link>
+                
               </li>
             ))}
           </ul>

@@ -3,7 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { Context } from "../context/context";
-import { Page, SignInGate, Rise } from "../components/ui";
+import { Page, SignInGate, Rise, PageCover } from "../components/ui";
+import shape from "../assets/photos/shape.webp";
+import tattoo from "../assets/photos/tattoo.webp";
+import rack from "../assets/photos/rack.webp";
 import battle from "../assets/photos/battle.webp";
 import Overview from "../components/dashboard/Overview";
 import BodyTab from "../components/habits/BodyTab";
@@ -17,6 +20,12 @@ const TABS = [
   { id: "photos", label: "Photos", icon: "M4 7h4l2-3h4l2 3h4v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" },
   { id: "goals", label: "Goals", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01" },
 ];
+const COVERS = {
+  overview: [battle, "50% 55%", "Your progress", "Sessions, strength and body, all in one place."],
+  body: [shape, "50% 30%", "Body", "Weight and measurements, tracked over time."],
+  photos: [tattoo, "50% 40%", "Photos", "Your before and after, side by side."],
+  goals: [rack, "50% 40%", "Goals", "Set a weekly target and a reminder."],
+};
 const DAY = ["M", "T", "W", "T", "F", "S", "S"];
 
 const Icon = ({ d }) => (
@@ -63,8 +72,19 @@ const Progress = () => {
     document.getElementById(`tab-${next}`)?.focus();
   };
 
+  const [coverImg, coverPos, coverTitle, coverSub] = COVERS[tab];
+
   return (
-    <Page className="!max-w-7xl">
+    <>
+    <PageCover image={coverImg} position={coverPos} title={coverTitle} sub={coverSub}>
+      {streak && (
+        <p className="flex items-center gap-3 font-display text-6xl font-black leading-none text-gold md:text-7xl">
+          <Flame size={36} /> {streak.current}
+          <span className="font-body text-sm font-bold uppercase tracking-wider text-white/70">{streak.current === 1 ? "session" : "sessions"}<br />in a row</span>
+        </p>
+      )}
+    </PageCover>
+    <Page flush className="!max-w-7xl !pt-4">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start">
         {/* Side navigation: a column on desktop, a scrolling row on a phone */}
         <aside className="min-w-0 lg:sticky lg:top-24">
@@ -93,7 +113,7 @@ const Progress = () => {
               </button>
             ))}
             <Link
-              to="/rewards"
+              to="/app/rewards"
               className="flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold uppercase tracking-wider text-white/70 transition-colors hover:bg-white/10 hover:text-white"
             >
               <Icon d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
@@ -125,9 +145,6 @@ const Progress = () => {
         </aside>
 
         <div className="min-w-0">
-          <h1 className="mb-5 font-display text-[clamp(2.25rem,4vw,3.25rem)] font-black uppercase leading-none">
-            {tab === "overview" ? "Your progress" : TABS.find((t) => t.id === tab).label}
-          </h1>
           <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === "overview" && <Overview days={days} />}
             {tab === "body" && <BodyTab />}
@@ -137,6 +154,7 @@ const Progress = () => {
         </div>
       </div>
     </Page>
+    </>
   );
 };
 

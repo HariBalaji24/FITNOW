@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Context } from "../../context/context";
-import { Btn } from "../ui";
+import { Btn, PanelSkeleton } from "../ui";
 
 const Switch = ({ checked, onChange, label, hint }) => (
   <label className="flex cursor-pointer items-start justify-between gap-6 py-4">
@@ -35,7 +35,7 @@ const GoalsTab = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, token, url]);
 
-  if (!prefs) return <p className="text-white/60" role="status">Loading</p>;
+  if (!prefs) return <PanelSkeleton label="Loading goals" rows={2} />;
 
   const set = (patch) => setPrefs((p) => ({ ...p, ...patch }));
 

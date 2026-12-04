@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Context } from "../../context/context";
-import { Btn } from "../ui";
+import { Btn, PanelSkeleton } from "../ui";
 import { card, errorText, ago } from "./util";
 
 const TYPES = [
@@ -54,7 +54,7 @@ const Challenges = ({ groupId }) => {
 
   if (isError) {
     return (
-      <p className={`${card} p-6 text-white/75`}>
+      <p className={`${card} p-4 text-white/75`}>
         Could not load challenges.{" "}
         <button onClick={() => refetch()} className="font-semibold text-gold underline underline-offset-4">
           Try again
@@ -62,7 +62,7 @@ const Challenges = ({ groupId }) => {
       </p>
     );
   }
-  if (!data) return <p className="text-white/60" role="status">Loading challenges</p>;
+  if (!data) return <PanelSkeleton label="Loading challenges" rows={2} />;
 
   // Nobody can train more than once a day, so a shared target tops out at members x days
   const maxTarget = mode === "each" ? days : Math.min(300, (data.sharing || 1) * days);
@@ -75,23 +75,23 @@ const Challenges = ({ groupId }) => {
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <section aria-labelledby="ch-h">
-        <h2 id="ch-h" className="mb-4 font-display text-3xl font-black uppercase md:text-4xl">
+        <h2 id="ch-h" className="mb-3 font-display text-2xl font-black uppercase leading-none md:text-3xl">
           Challenges
         </h2>
         {data.active.length === 0 ? (
-          <p className={`${card} p-6 text-white/70`}>
+          <p className={`${card} p-4 text-white/70`}>
             No challenge running.{data.canCreate ? " Start one and every member who finishes it earns " : " The owner can start one, and everyone who finishes it earns "}
             <span className="font-semibold text-gold">{data.xp} bonus XP</span> and the Team player badge.
           </p>
         ) : (
-          <ul className="grid gap-4">
+          <ul className="grid gap-3">
             {data.active.map((c) => (
-              <li key={c.id} className={`${card} p-5 md:p-6`}>
+              <li key={c.id} className={`${card} p-4 md:p-5`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-display text-3xl font-extrabold uppercase leading-tight">{c.title}</p>
+                    <p className="font-display text-2xl font-extrabold uppercase leading-tight">{c.title}</p>
                     <p className="mt-1 text-sm text-white/60">
                       {c.left} {c.left === 1 ? "day" : "days"} left · earns {data.xp} XP each
                     </p>
@@ -137,7 +137,7 @@ const Challenges = ({ groupId }) => {
 
         {data.past.length > 0 && (
           <>
-            <h3 className="mb-3 mt-9 font-display text-2xl font-extrabold uppercase">Finished</h3>
+            <h3 className="mb-2 mt-6 font-display text-xl font-extrabold uppercase">Finished</h3>
             <ul className={`${card} divide-y divide-white/10 px-5`}>
               {data.past.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
@@ -154,17 +154,17 @@ const Challenges = ({ groupId }) => {
       </section>
 
       {data.canCreate && data.active.length > 0 && (
-        <p className={`${card} self-start p-5 text-sm text-white/70 md:p-6`}>
+        <p className={`${card} self-start p-4 text-sm text-white/70`}>
           A challenge is already running. Remove it or let it finish to start a new one.
         </p>
       )}
 
       {data.canCreate && data.active.length === 0 && (
         <section aria-labelledby="new-h">
-          <h2 id="new-h" className="mb-4 font-display text-3xl font-black uppercase md:text-4xl">
+          <h2 id="new-h" className="mb-3 font-display text-2xl font-black uppercase leading-none md:text-3xl">
             New challenge
           </h2>
-          <form onSubmit={submit} className={`${card} p-5 md:p-6`}>
+          <form onSubmit={submit} className={`${card} p-4 md:p-5`}>
             <fieldset>
               <legend className="text-sm font-semibold text-white/60">Type</legend>
               <div className="mt-2 grid grid-cols-2 gap-2">

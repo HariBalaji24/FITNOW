@@ -30,11 +30,55 @@ function alertEnd() {
   }
 }
 
+/* Timers survive leaving the page: their state is kept in localStorage under `key`, as wall-clock times,
+   so they are right again when the person comes back (or reloads). Without a key nothing is stored. */
+const load = (key) => {
+  if (!key) return null;
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+};
+const save = (key, value) => {
+  if (!key) return;
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage can be full or blocked; the timer still works for this visit */
+  }
+};
+export const useStored = (key, initial) => {
+  const [v, setV] = useState(() => load(key) ?? initial);
+  // the key can arrive after the first render (the user id loads late): pick up what was stored for it
+  const [seen, setSeen] = useState(key);
+  if (seen !== key) {
+    setSeen(key);
+    setV(load(key) ?? initial);
+  }
+  const set = useCallback(
+    (next) => {
+      setV((prev) => {
+        const val = typeof next === "function" ? next(prev) : next;
+        save(key, val);
+        return val;
+      });
+    },
+    [key]
+  );
+  return [v, set];
+};
+
 /* Counts down from `seconds`. Uses the wall clock so it stays right when the tab is in the background. */
-export function useRestTimer(defaultSeconds = 90) {
-  const [length, setLength] = useState(defaultSeconds);
-  const [endsAt, setEndsAt] = useState(null);
-  const [left, setLeft] = useState(0);
+export function useRestTimer(defaultSeconds = 90, key) {
+  const [saved, setSaved] = useStored(key, { length: defaultSeconds, endsAt: null });
+  const length = saved.length;
+  // a countdown that ran out while the person was away is dropped quietly
+  const endsAt = saved.endsAt && saved.endsAt > Date.now() ? saved.endsAt : null;
+  const setLength = useCallback((n) => setSaved((p) => ({ ...p, length: n })), [setSaved]);
+  const setEndsAt = useCallback((t) => setSaved((p) => ({ ...p, endsAt: t })), [setSaved]);
+  const [left, setLeft] = useState(() => (endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)) : 0));
   const finished = useRef(false);
 
   const start = useCallback(
@@ -44,9 +88,9 @@ export function useRestTimer(defaultSeconds = 90) {
       setEndsAt(Date.now() + s * 1000);
       setLeft(s);
     },
-    [length]
+    [length, setEndsAt]
   );
-  const stop = useCallback(() => setEndsAt(null), []);
+  const stop = useCallback(() => setEndsAt(null), [setEndsAt]);
 
   useEffect(() => {
     if (!endsAt) return;
@@ -62,19 +106,19 @@ export function useRestTimer(defaultSeconds = 90) {
     tick();
     const t = setInterval(tick, 250);
     return () => clearInterval(t);
-  }, [endsAt]);
+  }, [endsAt, setEndsAt]);
 
   return { length, setLength, running: endsAt !== null, left, start, stop };
 }
 
 /* Floating rest timer, pinned to the bottom of the screen while it runs. */
-export const RestBar = ({ timer }) => {
+export const RestBar = ({ timer, tip }) => {
   if (!timer.running) return null;
   return createPortal(
     <div
       role="timer"
       aria-label="Rest timer"
-      className="on-dark fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-between gap-4 rounded-2xl border border-gold bg-navy px-5 py-3 shadow-2xl"
+      className="on-dark fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-lg flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-gold bg-navy px-5 py-3 shadow-2xl"
     >
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-white/60">Rest</p>
@@ -90,6 +134,7 @@ export const RestBar = ({ timer }) => {
           Skip
         </button>
       </div>
+      {tip && <p className="basis-full border-t border-white/10 pt-2 text-sm text-white/75"><span className="font-bold text-gold">Tip · </span>{tip}</p>}
     </div>,
     document.body
   );
@@ -99,9 +144,10 @@ const REST_CHOICES = [45, 60, 90, 120, 180];
 
 /* The session stopwatch. Lives in the page so the rest of the screen can react to it:
    `active` turns true once the person has pressed Start, and it freezes when the workout is finished. */
-export function useSessionClock(finished = false) {
-  const [startedAt, setStartedAt] = useState(null);
-  const [elapsedBefore, setElapsedBefore] = useState(0);
+export function useSessionClock(finished = false, key) {
+  const [saved, setSaved] = useStored(key, { startedAt: null, elapsedBefore: 0 });
+  const { startedAt, elapsedBefore } = saved;
+  const setStartedAt = (t) => setSaved((p) => ({ ...p, startedAt: t }));
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -110,22 +156,18 @@ export function useSessionClock(finished = false) {
     return () => clearInterval(t);
   }, [startedAt]);
 
-  const elapsed = elapsedBefore + (startedAt ? Math.floor((now - startedAt) / 1000) : 0);
+  const elapsed = elapsedBefore + (startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0);
 
   // The workout is over (everything ticked, or finished early): freeze the stopwatch where it is.
   const [wasFinished, setWasFinished] = useState(false);
   if (finished !== wasFinished) {
     setWasFinished(finished);
-    if (finished && startedAt) {
-      setElapsedBefore(elapsed);
-      setStartedAt(null);
-    }
+    if (finished && startedAt) setSaved({ startedAt: null, elapsedBefore: elapsed });
   }
 
   const toggle = () => {
     if (startedAt) {
-      setElapsedBefore(elapsed);
-      setStartedAt(null);
+      setSaved({ startedAt: null, elapsedBefore: elapsed });
     } else {
       setNow(Date.now());
       setStartedAt(Date.now());
@@ -135,11 +177,8 @@ export function useSessionClock(finished = false) {
     if (!startedAt) toggle();
   };
   const reset = () => {
-    setElapsedBefore(0);
-    if (startedAt) {
-      setNow(Date.now());
-      setStartedAt(Date.now());
-    }
+    setNow(Date.now());
+    setSaved({ startedAt: startedAt ? Date.now() : null, elapsedBefore: 0 });
   };
 
   return { elapsed, running: startedAt !== null, active: elapsed > 0 || startedAt !== null, toggle, start, reset };

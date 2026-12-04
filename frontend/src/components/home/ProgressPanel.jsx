@@ -7,8 +7,7 @@ const ProgressPanel = ({ token }) => (
       <section className="on-dark bg-navy py-24 md:py-32">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 md:grid-cols-2 md:px-10">
           <Reveal>
-            <p className="text-sm font-bold uppercase tracking-[0.3em] text-gold">Workout plan</p>
-            <h2 className="mt-3 font-display text-[clamp(3rem,7vw,5.5rem)] font-black uppercase leading-[0.9]">
+            <h2 className="font-display text-[clamp(3rem,7vw,5.5rem)] font-black uppercase leading-[0.9]">
               Weekly progress
             </h2>
             <p className="mt-6 max-w-md text-lg text-white/75">
@@ -16,7 +15,7 @@ const ProgressPanel = ({ token }) => (
               you have been.
             </p>
             <div className="mt-9">
-              <Cta to={token ? "/progress" : "/signin"} variant="line">
+              <Cta to={token ? "/app/progress" : "/signup"} variant="line">
                 View my progress →
               </Cta>
             </div>

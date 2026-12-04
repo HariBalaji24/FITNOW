@@ -4,7 +4,7 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { Context } from "../../context/context";
 import { plural } from "../../lib/plural";
-import { Btn } from "../ui";
+import { Btn, PanelSkeleton } from "../ui";
 import { card, errorText, ago } from "./util";
 
 const describe = (s) =>
@@ -44,7 +44,7 @@ const Recap = ({ groupId, onStarted }) => {
 
   if (isError) {
     return (
-      <p className={`${card} p-6 text-white/75`}>
+      <p className={`${card} p-4 text-white/75`}>
         Could not load the recap.{" "}
         <button onClick={() => refetch()} className="font-semibold text-gold underline underline-offset-4">
           Try again
@@ -52,17 +52,17 @@ const Recap = ({ groupId, onStarted }) => {
       </p>
     );
   }
-  if (!data) return <p className="text-white/60" role="status">Loading the recap</p>;
+  if (!data) return <PanelSkeleton label="Loading the recap" rows={2} />;
 
   const s = data.summary;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <section aria-labelledby="rc-h">
-        <h2 id="rc-h" className="mb-4 font-display text-3xl font-black uppercase md:text-4xl">
+        <h2 id="rc-h" className="mb-3 font-display text-2xl font-black uppercase leading-none md:text-3xl">
           Weekly recap
         </h2>
-        <div className={`${card} p-5 md:p-7`}>
+        <div className={`${card} p-4 md:p-5`}>
           {s ? (
             <>
               <p className="text-lg leading-relaxed text-white/90">{s.body}</p>
@@ -85,12 +85,12 @@ const Recap = ({ groupId, onStarted }) => {
       </section>
 
       <section aria-labelledby="sg-h">
-        <h2 id="sg-h" className="mb-4 font-display text-3xl font-black uppercase md:text-4xl">
+        <h2 id="sg-h" className="mb-3 font-display text-2xl font-black uppercase leading-none md:text-3xl">
           Next challenge
         </h2>
         {s?.suggestion ? (
-          <div className={`${card} p-5 md:p-6`}>
-            <p className="font-display text-3xl font-extrabold uppercase leading-tight text-gold">{describe(s.suggestion)}</p>
+          <div className={`${card} p-4 md:p-5`}>
+            <p className="font-display text-2xl font-extrabold uppercase leading-tight text-gold">{describe(s.suggestion)}</p>
             {s.suggestion.why && <p className="mt-3 text-white/75">{s.suggestion.why}</p>}
             {data.canStart ? (
               <div className="mt-5">
@@ -103,7 +103,7 @@ const Recap = ({ groupId, onStarted }) => {
             )}
           </div>
         ) : (
-          <p className={`${card} p-6 text-white/70`}>Write the recap and the coach suggests a challenge for next week.</p>
+          <p className={`${card} p-4 text-white/70`}>Write the recap and the coach suggests a challenge for next week.</p>
         )}
       </section>
     </div>

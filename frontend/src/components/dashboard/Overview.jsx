@@ -10,6 +10,7 @@ import { greet, greetingName } from "../../lib/greeting";
 import { plural } from "../../lib/plural";
 import Records from "../habits/Records";
 import Card from "./Card";
+import Strength from "./Strength";
 import { Rings, Donut, Bars, Spark, GREENS } from "./charts";
 import battle from "../../assets/photos/battle.webp";
 
@@ -26,13 +27,13 @@ const kcalOf = (text) => {
 };
 
 const Stat = ({ icon, label, value, hint }) => (
-  <div className="rounded-2xl border border-white/10 bg-black/30 px-4 py-3 backdrop-blur-sm">
-    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/60">
+  <div className="flex min-w-0 flex-col rounded-2xl border border-white/10 bg-black/30 px-4 py-3 backdrop-blur-sm">
+    <p className="flex items-center gap-1.5 truncate text-[11px] font-bold uppercase tracking-wider text-white/60">
       {icon}
       {label}
     </p>
-    <p className="mt-1 font-display text-4xl font-black leading-none text-gold">{value}</p>
-    {hint && <p className="mt-1 text-xs text-white/55">{hint}</p>}
+    <p className="mt-auto pt-2 font-display text-3xl font-black leading-none text-gold sm:text-4xl">{value}</p>
+    {hint && <p className="mt-1 truncate text-xs text-white/60">{hint}</p>}
   </div>
 );
 
@@ -47,8 +48,8 @@ const Legend = ({ color, label, value }) => (
 );
 
 const Empty = ({ children, to, cta }) => (
-  <div className="flex h-full min-h-32 flex-col items-start justify-center gap-3">
-    <p className="max-w-xs text-sm text-white/65">{children}</p>
+  <div className="flex h-full min-h-32 flex-1 flex-col items-start justify-between gap-4">
+    <p className="max-w-xs text-sm leading-relaxed text-white/70">{children}</p>
     {to && (
       <Btn to={to} variant="line" className="!px-4 !py-2.5">
         {cta}
@@ -83,6 +84,13 @@ const Overview = ({ days }) => {
     enabled: !!id,
     staleTime: 60 * 1000,
     queryFn: async () => (await axios.get(`${url}/metrics/${id}`)).data,
+  });
+
+  const { data: sum } = useQuery({
+    queryKey: ["summary", id],
+    enabled: !!id,
+    staleTime: 60 * 1000,
+    queryFn: async () => (await axios.get(`${url}/summary/${id}`)).data,
   });
 
   const today = todayISO();
@@ -124,17 +132,33 @@ const Overview = ({ days }) => {
   const volBars = vol.slice(-7).map((d) => ({ label: weekday(d.date), value: Math.round(d.kg / 10) / 100, highlight: d.date === today }));
   const volDelta = overview && overview.prevWeekKg > 0 ? Math.round(((overview.weekKg - overview.prevWeekKg) / overview.prevWeekKg) * 100) : null;
 
+  /* Lifetime highlights, only the ones that have data behind them. */
+  const since = sum?.firstWorkout ? new Date(`${sum.firstWorkout}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }) : null;
+  const highlights = sum
+    ? [
+        sum.trainingDays > 0 && ["Training days", nf(sum.trainingDays), since ? `since ${since}` : ""],
+        sum.trainingDays > 0 && ["Last 30 days", `${sum.daysLast30} days`, `about ${sum.perWeek} a week overall`],
+        sum.exercisesDone > 0 && ["Exercises done", nf(sum.exercisesDone), sum.favourite ? `most often: ${sum.favourite.name}` : ""],
+        sum.setsLogged > 0 && ["Sets logged", nf(sum.setsLogged), `${nf(sum.repsLogged)} reps in total`],
+        sum.volumeKg > 0 && ["Weight lifted", `${nf(sum.volumeKg)} kg`, "sets × reps × weight"],
+        sum.heaviest && ["Heaviest lift", `${sum.heaviest.weight} kg`, `${sum.heaviest.exercise} × ${sum.heaviest.reps}`],
+        sum.weightNow != null && sum.weightStart != null && sum.weightNow !== sum.weightStart && ["Weight change", `${sum.weightNow - sum.weightStart > 0 ? "+" : ""}${Math.round((sum.weightNow - sum.weightStart) * 10) / 10} kg`, `${sum.weightStart} to ${sum.weightNow} kg`],
+        sum.mealsLogged > 0 && ["Meals logged", nf(sum.mealsLogged), sum.avgMealKcal ? `avg ${nf(sum.avgMealKcal)} kcal this week` : ""],
+        sum.photos > 0 && ["Progress photos", nf(sum.photos), "your before and after"],
+      ].filter(Boolean)
+    : [];
+
   const rings = [
     { label: "Weekly goal", value: s.weekCount || 0, max: goal, color: "#c6f432" },
     { label: "Streak", value: s.current || 0, max: Math.max(7, s.longest || 0), color: "#8fb81f" },
-    { label: "Level", value: s.xp ? s.xp - s.from : 0, max: s.to ? s.to - s.from : 1, color: "#5c7a12" },
+    { label: "Level", value: s.xp ? s.xp - s.from : 0, max: s.to ? s.to - s.from : 1, color: "#8fb81f" },
   ];
 
   return (
     <div className="grid gap-4 lg:grid-cols-12">
       {/* Overview */}
       <Card className="lg:col-span-5 lg:row-span-1 !p-0">
-        <img src={battle} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+        <img src={battle} alt="" width={1400} height={2096} className="absolute inset-0 h-full w-full object-cover opacity-30" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/20" />
         <div className="relative p-5 md:p-7">
           <p className="text-sm font-semibold text-white/70">
@@ -178,18 +202,36 @@ const Overview = ({ days }) => {
             </ul>
           </div>
         ) : (
-          <Empty to="/dietplan" cta="Open diet plan">
+          <Empty to="/app/nutrition" cta="Open diet plan">
             {diet.length ? "No calories found for today's meals." : "Build a meal plan to see today's calories here."}
           </Empty>
         )}
       </Card>
+
+      {/* Lifetime highlights from the database */}
+      {highlights.length > 0 && (
+        <Card title="Highlights" className="lg:col-span-12" delay={0.08} right={<span className="text-xs font-semibold text-white/55">All time</span>}>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {highlights.map(([k, v, hint]) => (
+              <div key={k} className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                <dt className="text-[11px] font-bold uppercase tracking-wider text-white/55">{k}</dt>
+                <dd className="mt-1.5 break-words font-display text-3xl font-black leading-none text-gold">{v}</dd>
+                {hint && <p className="mt-1.5 line-clamp-2 text-xs leading-snug text-white/60">{hint}</p>}
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
+
+      {/* Maximum lifts, charted */}
+      <Strength />
 
       {/* Last 7 days */}
       <Card title="Last 7 days" className="lg:col-span-4" delay={0.1} right={<span className="text-xs font-semibold text-white/55">{plural(weekTotal, "exercise")}</span>}>
         {totalEx > 0 ? (
           <Bars data={last7} height={220} label={`Exercises finished each day: ${last7.map((d) => `${d.label} ${d.value}`).join(", ")}`} />
         ) : (
-          <Empty to="/workouts" cta="Open workouts">
+          <Empty to="/app/workouts" cta="Open workouts">
             Tick off an exercise on a workout day and it shows up here.
           </Empty>
         )}
@@ -213,14 +255,14 @@ const Overview = ({ days }) => {
             </div>
           </>
         ) : (
-          <Empty to="/progress?tab=body" cta="Log measurements">
+          <Empty to="/app/progress?tab=body" cta="Log measurements">
             Log your weight on two different days to see the trend.
           </Empty>
         )}
       </Card>
 
       {/* Training days */}
-      <Card title="Your training days" className="lg:col-span-4" delay={0.2} right={<Link to="/workouts" className="inline-flex min-h-11 min-w-11 items-center justify-end text-xs font-bold uppercase tracking-wider text-gold hover:underline">All</Link>}>
+      <Card title="Your training days" className="lg:col-span-4" delay={0.2} right={<Link to="/app/workouts" className="inline-flex min-h-11 min-w-11 items-center justify-end text-xs font-bold uppercase tracking-wider text-gold hover:underline">All</Link>}>
         {training.length > 0 ? (
           <ul className="space-y-2.5">
             {training.slice(0, 4).map((d) => {
@@ -228,7 +270,7 @@ const Overview = ({ days }) => {
               return (
                 <li key={d.day}>
                   <Link
-                    to={`/workouts/${d.day}`}
+                    to={`/app/workouts/${d.day}`}
                     className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/25 px-3.5 py-3 transition-colors hover:border-gold/60"
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold/15 font-display text-xl font-black text-gold">
@@ -245,7 +287,7 @@ const Overview = ({ days }) => {
             })}
           </ul>
         ) : (
-          <Empty to="/workouts" cta="Get a plan">
+          <Empty to="/app/workouts" cta="Get a plan">
             No workout plan yet.
           </Empty>
         )}
@@ -268,14 +310,14 @@ const Overview = ({ days }) => {
             <Bars data={volBars} height={110} label={`Tonnes lifted each day: ${volBars.map((d) => `${d.label} ${d.value}`).join(", ")}`} />
           </>
         ) : (
-          <Empty to="/workouts" cta="Open a workout day">
+          <Empty to="/app/workouts" cta="Open a workout day">
             Log sets with weight and reps on a workout day. Your total lifted shows up here.
           </Empty>
         )}
       </Card>
 
       {/* Rewards teaser */}
-      <Card title="Rewards" className="lg:col-span-6" delay={0.25} right={<Link to="/rewards" className="inline-flex min-h-11 min-w-11 items-center justify-end text-xs font-bold uppercase tracking-wider text-gold hover:underline">See all</Link>}>
+      <Card title="Rewards" className="lg:col-span-6" delay={0.25} right={<Link to="/app/rewards" className="inline-flex min-h-11 min-w-11 items-center justify-end text-xs font-bold uppercase tracking-wider text-gold hover:underline">See all</Link>}>
         {streak ? (
           <>
             <div className="flex items-center justify-between text-sm">

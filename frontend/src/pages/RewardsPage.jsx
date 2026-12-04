@@ -2,7 +2,8 @@ import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { Context } from "../context/context";
 import { plural } from "../lib/plural";
-import { Page, SignInGate, Rise } from "../components/ui";
+import { SignInGate, PageCover, PageSkeleton } from "../components/ui";
+import deadlift from "../assets/photos/deadlift.webp";
 import Rewards, { Medal } from "../components/habits/Rewards";
 import Card from "../components/dashboard/Card";
 import { Rings } from "../components/dashboard/charts";
@@ -55,13 +56,7 @@ const RewardsPage = () => {
     return <SignInGate image={shape} title="Earn it." body="Sign in to collect badges and level up as you train." />;
   }
   if (!streak) {
-    return (
-      <Page>
-        <p role="status" className="text-white/70">
-          Loading your rewards
-        </p>
-      </Page>
-    );
+    return <PageSkeleton label="Loading your rewards" />;
   }
 
   const { badges = [], xp = 0, level = 1, from = 0, to = 100 } = streak;
@@ -76,13 +71,10 @@ const RewardsPage = () => {
   );
 
   return (
-    <Page className="!max-w-7xl">
-      <Rise as="h1" className="font-display text-[clamp(2.75rem,6vw,4.75rem)] font-black uppercase leading-[0.9]">
-        Your <span className="text-gold">rewards</span>
-      </Rise>
-      <p className="mt-3 max-w-xl text-white/70">Every exercise, set and check-in earns points. Points raise your level and unlock badges.</p>
-
-      <div className="mt-8 grid gap-4 lg:grid-cols-12">
+    <>
+    <PageCover image={deadlift} position="50% 35%" eyebrow="XP and badges" title={<>Your <span className="text-gold">rewards</span></>} sub="Every exercise, set and check-in earns points. Points raise your level and unlock badges." />
+    <Page flush className="!max-w-7xl !pt-4">
+      <div className="grid gap-4 lg:grid-cols-12">
         {/* Level */}
         <Card className="lg:col-span-5">
           <div className="flex items-center gap-6">
@@ -170,7 +162,7 @@ const RewardsPage = () => {
               {earned.length} / {badges.length}
             </span>
           </h2>
-          <Link to="/progress" className="text-sm font-bold uppercase tracking-wider text-gold hover:underline">
+          <Link to="/app/progress" className="text-sm font-bold uppercase tracking-wider text-gold hover:underline">
             Back to progress
           </Link>
         </div>
@@ -199,6 +191,7 @@ const RewardsPage = () => {
         </div>
       </section>
     </Page>
+    </>
   );
 };
 

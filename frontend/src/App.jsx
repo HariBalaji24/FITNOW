@@ -1,19 +1,22 @@
-import { lazy, Suspense } from "react";
-import { Route, Routes, Outlet, useLocation } from "react-router-dom";
-import { GoogleOAuthProvider } from "@react-oauth/google";
+import { lazy, Suspense, useEffect } from "react";
+import { Navigate, Route, Routes, Outlet, useLocation, useParams } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import { Toaster } from "react-hot-toast";
 import ReminderWatcher from "./components/habits/ReminderWatcher";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ServerWake from "./components/ServerWake";
+import { PageSkeleton } from "./components/ui";
+import { ROUTES, LEGACY_REDIRECTS, TITLES } from "./lib/routes";
 
 /* Each page loads when it is first opened, so the first visit downloads less. */
 const Login = lazy(() => import("./pages/Login"));
+const AuthCallback = lazy(() => import("./pages/AuthCallback"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 const Home = lazy(() => import("./pages/Home"));
 const Today = lazy(() => import("./pages/Today"));
-const Deatils = lazy(() => import("./pages/Details"));
+const Details = lazy(() => import("./pages/Details"));
 const Workouts = lazy(() => import("./pages/Workouts"));
-const Workoutforeachday = lazy(() => import("./pages/WorkoutDay"));
+const WorkoutDay = lazy(() => import("./pages/WorkoutDay"));
 const Diet = lazy(() => import("./pages/Diet"));
 const Profile = lazy(() => import("./pages/Profile"));
 const AiCoach = lazy(() => import("./pages/AiCoach"));
@@ -26,16 +29,19 @@ const Builder = lazy(() => import("./pages/Builder"));
 const Review = lazy(() => import("./pages/Review"));
 const Muscles = lazy(() => import("./pages/Muscles"));
 
-const PageLoading = () => (
-  <div role="status" aria-live="polite" className="flex min-h-[60vh] items-center justify-center">
-    <div className="h-1.5 w-48 overflow-hidden bg-white/15">
-      <div className="fn-sweep h-full w-2/5 bg-gold" />
-    </div>
-    <span className="sr-only">Loading</span>
-  </div>
-);
+const PageLoading = () => <PageSkeleton />;
 
-function WithNavbarLayout() {
+/* Sets the browser-tab title from the URL, e.g. "Workouts | FitNow". */
+const useTitle = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const hit = TITLES.filter(([p]) => pathname.startsWith(p)).sort((a, b) => b[0].length - a[0].length)[0];
+    document.title = hit ? `${hit[1]} | FitNow` : pathname === "/" ? "FitNow | Workouts, meals and a coach that fit you" : "FitNow";
+  }, [pathname]);
+};
+
+/* The signed-in product: navbar, reminders and the skip link. */
+function AppLayout() {
   return (
     <>
       <a
@@ -51,16 +57,17 @@ function WithNavbarLayout() {
   );
 }
 
-const Googlewrapper = () => {
-  return (
-    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-      <Login />
-    </GoogleOAuthProvider>
-  );
+/* Sends an old URL to its new one, keeping :params, ?query and #hash. */
+const LegacyRedirect = ({ to }) => {
+  const params = useParams();
+  const { search, hash } = useLocation();
+  const path = to.replace(/:(\w+)/g, (_, k) => params[k] ?? "");
+  return <Navigate to={`${path}${search}${hash}`} replace />;
 };
 
 function App() {
   const { pathname } = useLocation();
+  useTitle();
   return (
     <>
       <ServerWake />
@@ -78,33 +85,56 @@ function App() {
       />
 
       <ErrorBoundary resetKey={pathname}>
-      <Suspense fallback={<PageLoading />}>
-      <Routes>
-        <Route element={<WithNavbarLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/today" element={<Today />} />
-          <Route path="/workouts" element={<Workouts/>} />
-          <Route path="/workouts/build" element={<Builder/>} />
-          <Route path="/workouts/review" element={<Review/>} />
-          <Route path="/workouts/:day" element={<Workoutforeachday/>} />
-          <Route path="/muscles" element={<Muscles/>} />
-          <Route path="/dietplan" element={<Diet/>} />
-          <Route path="/profile" element={<Profile/>} />
-          <Route path="/aicoach" element={<AiCoach/>} />
-          <Route path="/progress" element={<Progress/>} />
-          <Route path="/rewards" element={<RewardsPage/>} />
-          <Route path="/groups" element={<Groups/>} />
-          <Route path="/groups/:id" element={<GroupDetail/>} />
-          <Route path="/join/:code" element={<Groups/>} />
-        </Route>
+        <Suspense fallback={<PageLoading />}>
+          <Routes>
+            {/* Marketing and the product share the navbar */}
+            <Route element={<AppLayout />}>
+              <Route path={ROUTES.home} element={<Home />} />
+              <Route path="/join/:code" element={<Groups />} />
+              <Route path="/group/:id" element={<GroupDetail />} />
 
-        <Route>
-          <Route path="/signin" element={<Googlewrapper />} />
-          <Route path="/details" element={<Deatils />} />
-          <Route path="/plan-choice" element={<PlanChoice />} />
-        </Route>
-      </Routes>
-      </Suspense>
+              <Route path={ROUTES.app}>
+                <Route index element={<Navigate to={ROUTES.today} replace />} />
+                <Route path="today" element={<Today />} />
+                <Route path="workouts">
+                  <Route index element={<Workouts />} />
+                  <Route path="builder" element={<Builder />} />
+                  <Route path="review" element={<Review />} />
+                  <Route path=":day" element={<WorkoutDay />} />
+                </Route>
+                <Route path="muscles" element={<Muscles />} />
+                <Route path="nutrition" element={<Diet />} />
+                <Route path="coach" element={<AiCoach />} />
+                <Route path="progress" element={<Progress />} />
+                <Route path="rewards" element={<RewardsPage />} />
+                <Route path="groups" element={<Groups />} />
+                <Route path="settings">
+                  <Route index element={<Navigate to="profile" replace />} />
+                  <Route path="profile" element={<Profile />} />
+                </Route>
+              </Route>
+            </Route>
+
+            {/* Authentication: full-screen, no navbar */}
+            <Route path={ROUTES.login} element={<Login mode="login" />} />
+            <Route path={ROUTES.signup} element={<Login mode="signup" />} />
+            <Route path={ROUTES.googleCallback} element={<AuthCallback />} />
+
+            {/* Account setup */}
+            <Route path="/onboarding">
+              <Route index element={<Navigate to="profile" replace />} />
+              <Route path="profile" element={<Details />} />
+              <Route path="plan" element={<PlanChoice />} />
+            </Route>
+
+            {/* Old URLs still work */}
+            {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
+              <Route key={from} path={from} element={<LegacyRedirect to={to} />} />
+            ))}
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </ErrorBoundary>
     </>
   );

@@ -45,14 +45,13 @@ const Workouts = () => {
         image={workout}
         compact={ready || loadingPlan}
         stats={ready ? [["Days", workouts.length], ["Training", workouts.filter((w) => !isRestDay(w)).length], ["Rest", workouts.filter(isRestDay).length]] : undefined}
-        eyebrow="Your week"
         title="This week"
         sub="Seven days, already planned. All you have to do is show up."
       >
         {ready && (
           <>
-            <Btn to="/workouts/review">Review my plan with AI</Btn>
-            <Btn to="/workouts/build" variant="line">
+            <Btn to="/app/workouts/review">Review my plan with AI</Btn>
+            <Btn to="/app/workouts/builder" variant="line">
               Edit or build my own
             </Btn>
           </>
@@ -74,7 +73,7 @@ const Workouts = () => {
           body="The AI could not build your week this time. This is usually a busy moment and trying again fixes it."
           actions={[
             { label: "Try again", onClick: generateWorkout },
-            { label: "Build my own", to: "/workouts/build", variant: "line" },
+            { label: "Build my own", to: "/app/workouts/builder", variant: "line" },
           ]}
         />
       )}
@@ -95,7 +94,7 @@ const Workouts = () => {
         <PlanNotice
           title="Finish your profile first"
           body="Your week is built from your answers: your body, your training and your goal. It takes about two minutes."
-          actions={[{ label: "Complete profile", to: "/details" }]}
+          actions={[{ label: "Complete profile", to: "/onboarding/profile" }]}
         />
       )}
 
@@ -105,7 +104,7 @@ const Workouts = () => {
           body="Press the button and AI writes your week from your answers. Or build it yourself and get it reviewed."
           actions={[
             { label: "Generate my workout plan", onClick: generateWorkout },
-            { label: "Build my own", to: "/workouts/build", variant: "line" },
+            { label: "Build my own", to: "/app/workouts/builder", variant: "line" },
           ]}
         />
       )}
@@ -133,7 +132,7 @@ const Workouts = () => {
                   transition={{ duration: 0.7, ease: EASE, delay: index * 0.05 }}
                 >
                   <Link
-                    to={`/workouts/${work.day}`}
+                    to={`/app/workouts/${work.day}`}
                     className={`group on-dark relative flex h-full min-h-56 flex-col overflow-hidden rounded-2xl border transition duration-300 hover:-translate-y-1 ${
                       rest ? "border-dashed border-white/15 bg-navy/50 hover:border-white/40" : "border-white/10 bg-navy hover:border-gold"
                     }`}
@@ -143,6 +142,8 @@ const Workouts = () => {
                         <img
                           src={trainingPhoto(work.focus, index)}
                           alt=""
+                          width={640}
+                          height={144}
                           loading="lazy"
                           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                         />
@@ -206,7 +207,7 @@ const Workouts = () => {
                           )}
                         </span>
                       )}
-                      <span aria-hidden="true" className="text-2xl text-white/40 transition-all duration-300 group-hover:translate-x-1 group-hover:text-gold">
+                      <span aria-hidden="true" className="text-2xl text-white/40 transition-[transform,border-color,background-color,color,box-shadow,opacity] duration-300 group-hover:translate-x-1 group-hover:text-gold">
                         →
                       </span>
                     </span>

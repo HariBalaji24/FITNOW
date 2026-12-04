@@ -15,7 +15,7 @@ const dayLabel = (iso) => {
 };
 
 const Cheers = ({ item, onReact }) => (
-  <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Cheer ${item.name} on`}>
+  <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={`Cheer ${item.name} on`}>
     {EMOJI.map(([e, label]) => {
       const r = item.reactions[e];
       const mine = !!r?.mine;
@@ -30,7 +30,7 @@ const Cheers = ({ item, onReact }) => (
           aria-pressed={mine}
           aria-label={`${label}${n ? `, ${n}` : ""}`}
           onClick={() => onReact(item, e)}
-          className={`flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm transition-colors disabled:cursor-default ${
+          className={`flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm transition-colors disabled:cursor-default ${
             mine ? "border-gold bg-gold/15 text-gold" : "border-white/15 text-white/75 hover:border-gold enabled:hover:text-gold"
           }`}
         >
@@ -43,31 +43,31 @@ const Cheers = ({ item, onReact }) => (
 );
 
 const Feed = ({ feed, onReact }) => (
-  <section aria-labelledby="feed-h">
-    <h2 id="feed-h" className="mb-4 font-display text-3xl font-black uppercase md:text-4xl">
+  <section aria-labelledby="feed-h" className="min-w-0">
+    <h2 id="feed-h" className="mb-3 font-display text-2xl font-black uppercase leading-none md:text-3xl">
       Activity
     </h2>
     {feed.length === 0 ? (
-      <p className={`${card} p-6 text-white/70`}>Nothing yet. When someone finishes a workout it shows up here, and you can cheer them on.</p>
+      <p className={`${card} p-5 leading-relaxed text-white/70`}>Nothing yet. When someone finishes a workout it shows up here, and you can cheer them on.</p>
     ) : (
       <ul className={`${card} divide-y divide-white/10 px-5`}>
         {feed.map((a, i) =>
           a.type === "challenge" ? (
-            <li key={`c${i}`} className="py-3.5 text-sm">
+            <li key={`c${i}`} className={`${card} border-gold/40 p-4 text-sm leading-relaxed`}>
               <p>
                 <span className="font-semibold text-gold">Challenge won.</span> The group reached &ldquo;{a.title}&rdquo;.
               </p>
-              <p className="mt-0.5 text-xs text-white/50">
+              <p className="mt-1.5 text-xs text-white/50">
                 {a.winners} {a.winners === 1 ? "member" : "members"} earned bonus XP · {ago(a.at)}
               </p>
             </li>
           ) : (
-            <li key={`${a.userId}-${a.date}`} className="py-3.5 text-sm">
+            <li key={`${a.userId}-${a.date}`} className={`${card} p-4 text-sm leading-relaxed`}>
               <p>
                 <span className="font-semibold">{a.isMe ? "You" : a.name}</span> finished {a.count} {a.count === 1 ? "exercise" : "exercises"}
                 {a.exercises.length > 0 && <span className="text-gold"> · {a.exercises.join(", ")}</span>}
               </p>
-              <p className="mt-0.5 text-xs text-white/50">
+              <p className="mt-1.5 text-xs text-white/50">
                 {dayLabel(a.date)} · {ago(a.at)}
               </p>
               <Cheers item={a} onReact={onReact} />

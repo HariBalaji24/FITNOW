@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import axios from "axios";
 import { oauth2client } from "../utils/googleconfig.js";
 
-import { JWT_SECRET } from "../config.js";
+import { JWT_SECRET, ALLOWED_ORIGINS } from "../config.js";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /* Emails are compared case-insensitively, so "A@x.com" and "a@x.com" are one account. */
@@ -79,7 +79,18 @@ export const googlelogin = async (req, res) => {
     const { code } = req.query;
     if (!code) return res.status(400).json({ message: "Google sign-in was cancelled" });
 
-    const { tokens } = await oauth2client.getToken(code);
+    /* The redirect flow sends the callback URL it used; Google needs the same one back.
+       Only our own frontend origins are accepted. Without it, the popup flow ("postmessage") is used. */
+    const redirect = req.query.redirect_uri ? String(req.query.redirect_uri) : null;
+    if (redirect) {
+      let ok = false;
+      try {
+        const u = new URL(redirect);
+        ok = ALLOWED_ORIGINS.includes(u.origin) && u.pathname === "/auth/callback/google";
+      } catch {}
+      if (!ok) return res.status(400).json({ message: "Google sign-in was started from an unknown address" });
+    }
+    const { tokens } = await oauth2client.getToken(redirect ? { code, redirect_uri: redirect } : code);
     const userRes = await axios.get("https://www.googleapis.com/oauth2/v1/userinfo?alt=json", {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });

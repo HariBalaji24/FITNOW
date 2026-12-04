@@ -64,9 +64,9 @@ const Review = () => {
     return (
       <Page>
         <h1 className="font-display text-5xl font-black uppercase">No plan to review</h1>
-        <p className="mt-3 max-w-md text-white/70">Make a workout plan first, then come back for the review.</p>
+        <p className="mt-3 text-white/70">Make a workout plan first, then come back for the review.</p>
         <div className="mt-6">
-          <Btn to="/workouts/build">Build my plan</Btn>
+          <Btn to="/app/workouts/builder">Build my plan</Btn>
         </div>
       </Page>
     );
@@ -76,10 +76,10 @@ const Review = () => {
     return (
       <Page>
         <h1 className="font-display text-5xl font-black uppercase">Review failed</h1>
-        <p className="mt-3 max-w-md text-white/70">We could not finish the review. Your plan is saved. Try again in a moment.</p>
+        <p className="mt-3 text-white/70">The review did not finish. Your plan is saved, so try again.</p>
         <div className="mt-6 flex gap-3">
           <Btn onClick={run}>Try again</Btn>
-          <Btn to="/workouts" variant="line">
+          <Btn to="/app/workouts" variant="line">
             View workouts
           </Btn>
         </div>

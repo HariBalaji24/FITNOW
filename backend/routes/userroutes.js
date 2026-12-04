@@ -62,10 +62,12 @@ router.route("/workoutsdoneonday/:user_id").get(requireSelf, progresscontroller.
 
 router.route("/streak/:user_id").get(requireSelf, habits.getStreak)
 router.route("/overview/:user_id").get(requireSelf, habits.getOverview)
+router.route("/summary/:user_id").get(requireSelf, habits.getSummary)
 router.route("/prefs/:user_id").get(requireSelf, habits.getPrefs).put(requireSelf, habits.savePrefs)
 router.route("/sets/:user_id").get(requireSelf, habits.getSets).post(requireSelf, habits.addSet)
 router.route("/sets/:user_id/:set_id").delete(requireSelf, habits.deleteSet)
 router.route("/records/:user_id").get(requireSelf, habits.getRecords)
+router.route("/strength/:user_id").get(requireSelf, habits.getStrength)
 router.route("/metrics/:user_id").get(requireSelf, habits.getMetrics).post(requireSelf, habits.saveMetrics)
 router.route("/metrics/:user_id/:item_id").delete(requireSelf, habits.deleteMetric)
 router.route("/photos/:user_id").get(requireSelf, habits.getPhotos).post(requireSelf, habits.addPhoto)

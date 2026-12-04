@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { Context } from "../context/context";
-import { Page, PageHero, SignInGate, Btn, Rise } from "../components/ui";
+import { Page, SignInGate, Btn, PageCover, PageSkeleton } from "../components/ui";
 import rack from "../assets/photos/rack.webp";
 import { groupPhoto } from "../lib/photos";
 import Leaderboard from "../components/groups/Leaderboard";
@@ -71,22 +71,16 @@ const GroupDetail = () => {
     return (
       <Page>
         <h1 className="font-display text-5xl font-black uppercase">Group not found</h1>
-        <p className="mt-3 max-w-md text-white/70">It may have been deleted, or you are no longer a member.</p>
+        <p className="mt-3 text-white/70">It may have been deleted, or you left it.</p>
         <div className="mt-6">
-          <Btn to="/groups">Back to groups</Btn>
+          <Btn to="/app/groups">Back to groups</Btn>
         </div>
       </Page>
     );
   }
 
   if (!group) {
-    return (
-      <Page>
-        <p className="font-display text-4xl font-black uppercase text-white/60" role="status">
-          Loading group
-        </p>
-      </Page>
-    );
+    return <PageSkeleton label="Loading group" />;
   }
 
   const link = `${window.location.origin}/join/${group.inviteCode}`;
@@ -114,7 +108,7 @@ const GroupDetail = () => {
     run(async () => {
       await axios.delete(`${url}/groups/${id}/members/${userId}`);
       qc.invalidateQueries({ queryKey: ["groups"] });
-      if (self) navigate("/groups");
+      if (self) navigate("/app/groups");
       else await reload();
     });
   };
@@ -131,7 +125,7 @@ const GroupDetail = () => {
     run(async () => {
       await axios.delete(`${url}/groups/${id}`);
       qc.invalidateQueries({ queryKey: ["groups"] });
-      navigate("/groups");
+      navigate("/app/groups");
     });
   };
 
@@ -151,103 +145,96 @@ const GroupDetail = () => {
     document.getElementById(`tab-${t.id}`)?.focus();
   };
 
+  const trainedToday = group.members.filter((m) => m.doneToday).length;
+  const small = "!min-h-10 !px-4 !py-2 !text-xs";
+  const toggle = "flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 px-4 py-2 transition-colors hover:border-gold/50";
+
   return (
     <>
-      <PageHero
-        image={groupPhoto(group.id)}
-        compact={group.members.length > 1}
-        stats={[["Members", group.members.length], ["Trained today", group.members.filter((m) => m.doneToday).length]]}
-        title={group.name}
-        sub={`${group.members.length} ${group.members.length === 1 ? "member" : "members"}. Everyone sees finished workouts, nothing else.`}
-      />
-      <Page flush>
-        <Link to="/groups" className="mb-8 inline-block font-semibold text-white/70 transition-colors hover:text-gold">
-          ← All groups
-        </Link>
+    <PageCover
+      image={groupPhoto(group.id)}
+      position="50% 40%"
+      eyebrow={`${group.members.length} ${group.members.length === 1 ? "member" : "members"} · ${trainedToday} trained today`}
+      title={group.name}
+    >
+      <div className="flex flex-col items-start gap-3 md:items-end">
+        <div className="flex items-baseline gap-3">
+          <span className="text-xs font-bold uppercase tracking-wider text-white/65">Invite code</span>
+          <span className="font-display text-5xl font-black leading-none tracking-[0.2em] text-gold">{group.inviteCode}</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Btn className={small} onClick={() => copy(group.inviteCode, "Code copied")}>Copy code</Btn>
+          <Btn variant="line" className={small} onClick={() => copy(link, "Link copied")}>Copy link</Btn>
+          {group.isOwner && <Btn variant="line" className={small} onClick={newCode}>New code</Btn>}
+        </div>
+      </div>
+    </PageCover>
+    <Page flush className="!pt-2">
+      <Link to="/app/groups" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-white/70 transition-colors hover:text-gold">
+        ← All groups
+      </Link>
 
-        {/* Invite */}
-        <Rise className="rounded-2xl border border-white/10 bg-navy p-6 md:flex md:items-center md:justify-between md:gap-8">
-          <div>
-            <p className="text-sm font-semibold text-white/60">Invite code</p>
-            <p className="font-display text-6xl font-black leading-none tracking-[0.2em] text-gold">{group.inviteCode}</p>
-            <p className="mt-2 text-sm text-white/55">Friends enter this code on the Groups page, or open the link.</p>
+      {/* Tabs as a segmented control */}
+      <div role="tablist" aria-label="Group sections" onKeyDown={onKey} className="mt-4 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-navy p-1">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            id={`tab-${t.id}`}
+            role="tab"
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => goTab(t.id)}
+            className={`min-h-11 rounded-lg px-2 font-display text-base font-extrabold uppercase tracking-wide transition-colors md:text-xl ${
+              tab === t.id ? "bg-gold text-ink" : "text-white/65 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="pt-6">
+        {tab === "overview" && (
+          <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-12">
+            <Leaderboard members={group.members} isOwner={group.isOwner} onRemove={leave} />
+            <Feed feed={group.feed} onReact={cheer} />
           </div>
-          <div className="mt-5 flex flex-wrap gap-3 md:mt-0">
-            <Btn onClick={() => copy(group.inviteCode, "Code copied")}>Copy code</Btn>
-            <Btn variant="line" onClick={() => copy(link, "Link copied")}>
-              Copy link
-            </Btn>
+        )}
+        {tab === "challenges" && <Challenges groupId={id} />}
+        {tab === "plans" && <Plans groupId={id} />}
+        {tab === "recap" && <Recap groupId={id} onStarted={() => goTab("challenges")} />}
+      </div>
+
+      {/* Settings */}
+      <details className="group mt-8 rounded-2xl border border-white/10 bg-navy">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-5 font-display text-xl font-extrabold uppercase">
+          Group settings
+          <span aria-hidden="true" className="text-gold transition-transform group-open:rotate-180">⌄</span>
+        </summary>
+        <section className="grid gap-3 border-t border-white/10 p-4 md:grid-cols-2" aria-label="Your settings for this group">
+          <label className={toggle}>
+            <span className="font-semibold">Show my progress to this group</span>
+            <input type="checkbox" checked={!!me?.sharing} onChange={() => setMine({ share_progress: !me?.sharing })} className="h-6 w-6 shrink-0 accent-[#c6f432]" />
+          </label>
+          <label className={toggle}>
+            <span className="font-semibold">
+              Mute this group <span className="block text-xs font-normal text-white/50">No new-activity count</span>
+            </span>
+            <input type="checkbox" checked={!!group.muted} onChange={() => setMine({ muted: !group.muted }, group.muted ? "Unmuted" : "Muted")} className="h-6 w-6 shrink-0 accent-[#c6f432]" />
+          </label>
+          <div className="flex flex-wrap items-end gap-3 md:col-span-2">
+            {group.isOwner && <RenameGroup name={group.name} busy={act.isPending} onSave={rename} />}
+            <Btn variant="line" className={small} onClick={() => leave(me.user_id)}>Leave group</Btn>
             {group.isOwner && (
-              <Btn variant="line" onClick={newCode}>
-                New code
-              </Btn>
+              <button onClick={remove} className="min-h-10 rounded-md border-2 border-orange-400/60 px-4 text-xs font-bold uppercase tracking-wider text-orange-400 transition-colors hover:bg-orange-400 hover:text-ink">
+                Delete group
+              </button>
             )}
           </div>
-        </Rise>
-
-        {/* Tabs */}
-        <div role="tablist" aria-label="Group sections" onKeyDown={onKey} className="mt-10 flex gap-1 overflow-x-auto border-b border-white/10">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              id={`tab-${t.id}`}
-              role="tab"
-              aria-selected={tab === t.id}
-              aria-controls={`panel-${t.id}`}
-              tabIndex={tab === t.id ? 0 : -1}
-              onClick={() => goTab(t.id)}
-              className={`-mb-px min-h-11 shrink-0 border-b-2 px-4 py-3 font-display text-xl font-extrabold uppercase tracking-wide transition-colors md:px-6 md:text-2xl ${
-                tab === t.id ? "border-gold text-gold" : "border-transparent text-white/60 hover:text-white"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="pt-8">
-          {tab === "overview" && (
-            <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
-              <Leaderboard members={group.members} isOwner={group.isOwner} onRemove={leave} />
-              <Feed feed={group.feed} onReact={cheer} />
-            </div>
-          )}
-          {tab === "challenges" && <Challenges groupId={id} />}
-          {tab === "plans" && <Plans groupId={id} />}
-          {tab === "recap" && <Recap groupId={id} onStarted={() => goTab("challenges")} />}
-        </div>
-
-        {/* Settings */}
-        <section className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-white/10 pt-8" aria-label="Your settings for this group">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-            <input
-              type="checkbox"
-              checked={!!me?.sharing}
-              onChange={() => setMine({ share_progress: !me?.sharing })}
-              className="h-6 w-6 accent-[#c6f432]"
-            />
-            <span className="font-semibold">Show my progress to this group</span>
-          </label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-            <input type="checkbox" checked={!!group.muted} onChange={() => setMine({ muted: !group.muted }, group.muted ? "Unmuted" : "Muted")} className="h-6 w-6 accent-[#c6f432]" />
-            <span className="font-semibold">
-              Mute this group <span className="font-normal text-white/50">(no new-activity count)</span>
-            </span>
-          </label>
-          <button
-            onClick={() => leave(me.user_id)}
-            className="border-b-2 border-white/30 pb-0.5 font-semibold transition-colors hover:border-gold hover:text-gold"
-          >
-            Leave group
-          </button>
-          {group.isOwner && <RenameGroup name={group.name} busy={act.isPending} onSave={rename} />}
-          {group.isOwner && (
-            <button onClick={remove} className="border-b-2 border-orange-400/50 pb-0.5 font-semibold text-orange-400 transition-colors hover:border-orange-400">
-              Delete group
-            </button>
-          )}
         </section>
-      </Page>
+      </details>
+    </Page>
     </>
   );
 };

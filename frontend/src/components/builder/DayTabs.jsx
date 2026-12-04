@@ -26,7 +26,7 @@ const DayTabs = ({ week, effective, active, setActive }) => {
           aria-controls="day-panel"
           tabIndex={active === i ? 0 : -1}
           onClick={() => setActive(i)}
-          className={`min-w-24 shrink-0 rounded-xl border px-4 py-3 text-left transition-all duration-200 hover:-translate-y-0.5 ${
+          className={`min-w-24 shrink-0 rounded-xl border px-4 py-3 text-left transition-[transform,border-color,background-color,color,box-shadow,opacity] duration-200 hover:-translate-y-0.5 ${
             active === i ? "border-gold bg-gold text-ink" : "border-white/15 bg-navy"
           }`}
         >

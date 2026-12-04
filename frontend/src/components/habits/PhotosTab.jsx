@@ -91,7 +91,7 @@ const PhotosTab = () => {
     <div>
       <div className="on-dark rounded-2xl border border-white/10 bg-navy p-6">
         <h2 className="font-display text-4xl font-black uppercase leading-none">Add a photo</h2>
-        <p className="mt-2 max-w-lg text-sm text-white/65">
+        <p className="mt-2 text-sm text-white/65">
           Same spot, same light, once every two weeks. Photos are private to your account.
         </p>
         <label className="mt-5 block max-w-sm text-xs font-bold uppercase tracking-wider text-white/60">
@@ -110,7 +110,7 @@ const PhotosTab = () => {
       </div>
 
       {photos && photos.length === 0 && (
-        <p className="mt-8 max-w-lg text-white/70">No photos yet. Your first one is the hardest to take and the best to look back on.</p>
+        <p className="mt-8 text-white/70">No photos yet. Add your first to start the timeline.</p>
       )}
 
       {photos && photos.length >= 2 && (
@@ -119,7 +119,7 @@ const PhotosTab = () => {
           <div className="mt-4 grid grid-cols-2 gap-4">
             {[oldest, newest].map((p, i) => (
               <figure key={p.id} className="on-dark overflow-hidden rounded-2xl border border-white/10 bg-navy">
-                <img src={p.image} alt={`${i ? "Latest" : "First"} progress photo, ${fmt(p.taken_on)}`} className="aspect-[3/4] w-full object-cover" />
+                <img src={p.image} alt={`${i ? "Latest" : "First"} progress photo, ${fmt(p.taken_on)}`} width={600} height={800} className="aspect-[3/4] w-full object-cover" />
                 <figcaption className="px-4 py-3 text-sm font-semibold">
                   {i ? "Latest" : "First"} · {fmt(p.taken_on)}
                 </figcaption>
@@ -135,7 +135,7 @@ const PhotosTab = () => {
           <ul className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {photos.map((p) => (
               <li key={p.id} className="on-dark overflow-hidden rounded-2xl border border-white/10 bg-navy">
-                <img src={p.image} alt={`Progress photo, ${fmt(p.taken_on)}`} loading="lazy" className="aspect-[3/4] w-full object-cover" />
+                <img src={p.image} alt={`Progress photo, ${fmt(p.taken_on)}`} width={600} height={800} loading="lazy" className="aspect-[3/4] w-full object-cover" />
                 <div className="flex items-start justify-between gap-2 px-3 py-2.5">
                   <p className="text-sm">
                     <span className="block font-semibold">{fmt(p.taken_on)}</span>

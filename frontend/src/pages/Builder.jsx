@@ -104,7 +104,7 @@ const Builder = () => {
       );
       queryClient.invalidateQueries({ queryKey: ["workouts", id] });
       toast.success("Plan saved. Reviewing it now.");
-      navigate("/workouts/review");
+      navigate("/app/workouts/review");
     } catch (err) {
       toast.error(err.response?.data?.message || "Could not save your plan");
     } finally {
@@ -113,7 +113,7 @@ const Builder = () => {
   };
 
   const chip = (on) =>
-    `rounded-lg border px-4 py-2 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 ${
+    `rounded-lg border px-4 py-2 text-sm font-semibold transition-[transform,border-color,background-color,color,box-shadow,opacity] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 ${
       on ? "border-gold bg-gold text-ink" : "border-white/20 bg-white/[0.04] hover:border-gold/70"
     }`;
 
@@ -144,7 +144,7 @@ const Builder = () => {
           </div>
 
           {isRest ? (
-            <p className="mt-8 max-w-md text-white/70">Rest day. Nothing to add. Recovery is when your muscles grow.</p>
+            <p className="mt-8 text-white/70">Rest day. Nothing to add.</p>
           ) : (
             <>
               <ul className="mt-8 space-y-4">

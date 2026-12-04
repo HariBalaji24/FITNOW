@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Btn } from "../ui";
-import { Card, Choice, Ghost, Note, Sheet, notify, SLOTS, SLOT_LABEL, DAYS, cap, useDietApi, useFoods, attempt } from "./shared";
+import { Btn, PanelSkeleton } from "../ui";
+import { MEAL_PHOTOS } from "../../lib/photos";
+import { Choice, Ghost, Note, Sheet, notify, SLOTS, SLOT_LABEL, DAYS, cap, useDietApi, useFoods, attempt } from "./shared";
 
 const todayName = () => new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "Asia/Kolkata" }).toLowerCase();
 
@@ -91,14 +92,12 @@ const MenuTab = () => {
     }
   };
 
-  if (isPending || !draft) return <p className="text-lg text-white/60" role="status">Loading your menu</p>;
+  if (isPending || !draft) return <PanelSkeleton label="Loading your menu" />;
   const saved = data.menu[day];
 
   return (
-    <div className="grid gap-6">
-      <p className="max-w-2xl text-white/75">
-        Add what your mess or canteen normally serves. No quantities needed. We build your day around this food and only suggest small, cheap additions.
-      </p>
+    <div className="grid gap-4">
+      <p className="text-sm text-white/75">Add what your mess usually serves. We plan your day around it and only suggest small, cheap extras.</p>
 
       <div role="tablist" aria-label="Day of the week" className="flex gap-2 overflow-x-auto pb-1">
         {DAYS.map((d) => (
@@ -118,41 +117,47 @@ const MenuTab = () => {
         ))}
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {SLOTS.map((slot) => (
-          <Card key={slot}>
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="font-display text-3xl font-extrabold uppercase leading-none text-gold">{SLOT_LABEL[slot]}</h3>
-              <Ghost onClick={() => setPicker(slot)} className="!px-0">{draft[slot].ids.length ? "Edit" : "Add foods"}</Ghost>
+          <section key={slot} className="on-dark grid grid-cols-[7.5rem_minmax(0,1fr)] overflow-hidden rounded-2xl border border-white/10 bg-navy sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <div className="relative min-h-40 overflow-hidden bg-ink">
+              <img src={MEAL_PHOTOS[slot]} alt="" aria-hidden="true" width={144} height={200} className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-xl" />
+              <img src={MEAL_PHOTOS[slot]} alt="" width={144} height={200} loading="lazy" className="relative h-full w-full object-contain" />
             </div>
-            {draft[slot].ids.length === 0 ? (
-              <p className="mt-4 text-sm text-white/55">{slot === "snack" ? "Most messes have no snack. We will suggest one." : "Nothing added yet."}</p>
-            ) : (
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {draft[slot].ids.map((id) => {
-                  const item = saved[slot].find((i) => i.foodId === id);
-                  const off = item?.availability === "unavailable";
-                  return (
-                    <li key={id} className={`flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] py-1 pl-3 pr-1 text-sm font-semibold ${off ? "opacity-50" : ""}`}>
-                      <span className={off ? "line-through" : ""}>{names.get(id) ?? "Food"}</span>
-                      {item && !dirty && (
-                        <Ghost onClick={() => toggleServed(item)} className="!px-2 !py-1 !text-xs" title="Mark as not served today">
-                          {off ? "Served" : "Not today"}
-                        </Ghost>
-                      )}
-                      <Ghost onClick={() => edit(slot, { ids: draft[slot].ids.filter((x) => x !== id) })} aria-label={`Remove ${names.get(id)}`} className="!px-2 !py-1">×</Ghost>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {draft[slot].ids.length > 0 && (
-              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm text-white/75">
-                <input type="checkbox" checked={draft[slot].included} onChange={(e) => edit(slot, { included: e.target.checked })} className="size-5 accent-[#c6f432]" />
-                Included in my hostel fees
-              </label>
-            )}
-          </Card>
+            <div className="min-w-0 p-4">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h3 className="font-display text-2xl font-extrabold uppercase leading-none text-gold">{SLOT_LABEL[slot]}</h3>
+                <Ghost onClick={() => setPicker(slot)} className="!min-h-9 !px-2 !py-1">{draft[slot].ids.length ? "Edit foods" : "Add foods"}</Ghost>
+              </div>
+              {draft[slot].ids.length === 0 ? (
+                <p className="text-sm text-white/55">{slot === "snack" ? "Most messes have no snack. We will suggest one." : "Nothing added yet."}</p>
+              ) : (
+                <ul className="flex flex-wrap gap-1.5">
+                  {draft[slot].ids.map((id) => {
+                    const item = saved[slot].find((i) => i.foodId === id);
+                    const off = item?.availability === "unavailable";
+                    return (
+                      <li key={id} className={`flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] py-1 pl-3 pr-1 text-sm font-semibold ${off ? "opacity-50" : ""}`}>
+                        <span className={off ? "line-through" : ""}>{names.get(id) ?? "Food"}</span>
+                        {item && !dirty && (
+                          <Ghost onClick={() => toggleServed(item)} className="!px-2 !py-1 !text-xs" title="Mark as not served today">
+                            {off ? "Served" : "Not today"}
+                          </Ghost>
+                        )}
+                        <Ghost onClick={() => edit(slot, { ids: draft[slot].ids.filter((x) => x !== id) })} aria-label={`Remove ${names.get(id)}`} className="!px-2 !py-1">×</Ghost>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {draft[slot].ids.length > 0 && (
+                <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm text-white/75">
+                  <input type="checkbox" checked={draft[slot].included} onChange={(e) => edit(slot, { included: e.target.checked })} className="size-5 accent-[#c6f432]" />
+                  Included in my hostel fees
+                </label>
+              )}
+            </div>
+          </section>
         ))}
       </div>
 

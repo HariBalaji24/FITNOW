@@ -4,21 +4,34 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Context } from "../context/context";
-import { Page, PageSkeleton, SignInGate, Btn } from "../components/ui";
+import { Page, PageSkeleton, SignInGate, Btn, PageCover } from "../components/ui";
 import PlanNotice from "../components/PlanNotice";
 import Card from "../components/dashboard/Card";
 import { Flame } from "../components/habits/StreakPanel";
 import { greet, greetingName } from "../lib/greeting";
+import { Icon } from "../components/home/parts";
+import workoutPhoto from "../assets/photos/workout.webp";
+import { quick } from "../components/home/content";
 import { TodaySample } from "../components/SamplePreview";
 
 const nf = (n) => Number(n).toLocaleString("en-IN");
 
+/* Every option first asks "change today's workout?", and only changes it when the answer is yes. */
 const QUICK = [
-  { kind: "short", label: "I only have 10 minutes" },
-  { kind: "sore", label: "I'm sore today" },
-  { kind: "home", label: "I'm training at home" },
+  {
+    kind: "unwell",
+    label: "I'm not feeling well",
+    ask: "Sorry you are not feeling well. Do you want to change today's workout?",
+    yes: [
+      { kind: "sore", label: "Yes, make it light" },
+      { kind: "recovery", label: "Yes, make it a recovery day" },
+    ],
+  },
+  { kind: "short", label: "I only have 10 minutes", ask: "Cut today's workout down to about 10 minutes?", yes: [{ kind: "short", label: "Yes, shorten it" }] },
+  { kind: "sore", label: "I'm sore today", ask: "Make today's session light, with about 40% fewer sets?", yes: [{ kind: "sore", label: "Yes, make it light" }] },
+  { kind: "home", label: "I'm training at home", ask: "Swap the gym exercises for bodyweight moves?", yes: [{ kind: "home", label: "Yes, swap them" }] },
   { kind: "equipment", label: "I don't have this equipment" },
-  { kind: "recovery", label: "Make today a recovery day" },
+  { kind: "recovery", label: "Make today a recovery day", ask: "Skip today's workout and make it a recovery day? Your weekly plan stays the same.", yes: [{ kind: "recovery", label: "Yes, recovery day" }] },
 ];
 
 const GEAR = [
@@ -48,6 +61,7 @@ const Today = () => {
   const { id, url, token, details, accountName, streak } = useContext(Context);
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
+  const [asking, setAsking] = useState(null); // the option waiting for a yes or no
   const [missing, setMissing] = useState([]);
 
   const { data, isError, refetch } = useQuery({
@@ -62,6 +76,7 @@ const Today = () => {
     onSuccess: (fresh) => {
       queryClient.setQueryData(["today", id], fresh);
       setPicking(false);
+      setAsking(null);
       setMissing([]);
       toast.success(fresh.adjustment?.label ? `${fresh.adjustment.label} is ready` : "Updated");
     },
@@ -102,8 +117,8 @@ const Today = () => {
           title="Let's set up your week"
           body="Today needs a workout plan to show. Generate one from your answers, or build your own."
           actions={[
-            { label: "Set up my plan", to: "/workouts" },
-            { label: "Build my own", to: "/workouts/build", variant: "line" },
+            { label: "Set up my plan", to: "/app/workouts" },
+            { label: "Build my own", to: "/app/workouts/builder", variant: "line" },
           ]}
         />
       </Page>
@@ -116,27 +131,62 @@ const Today = () => {
   const started = data.doneToday > 0;
   const busy = save.isPending || reset.isPending;
   const first = greetingName(details, accountName);
-  const levelPct = s.to ? Math.round(((s.xp - s.from) / (s.to - s.from)) * 100) : 0;
   const date = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 
   const cta = data.rest ? "See my week" : finished ? "Review today's workout" : started ? "Continue today's workout" : "Start today's workout";
-  const ctaTo = data.rest ? "/workouts" : `/workouts/${data.day}`;
+  const ctaTo = data.rest ? "/app/workouts" : `/app/workouts/${data.day}`;
 
   const toggleGear = (k) => setMissing((m) => (m.includes(k) ? m.filter((x) => x !== k) : [...m, k]));
 
-  const shown = data.exercises.slice(0, 5);
+  const shown = data.exercises.slice(0, 6);
+  const sets = data.exercises.reduce((n, e) => n + (Number(e.sets) || 0), 0);
+  const muscleList = [...new Set(data.exercises.map((e) => String(e.muscles || "").trim()).filter(Boolean))].slice(0, 3).join(", ");
   const more = data.exercises.length - shown.length;
   const mealName = data.meal ? String(data.meal.text).split(" (")[0] : "";
   const changes = data.adjustment?.changes || [];
+  const question = QUICK.find((q) => q.kind === asking);
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-6xl flex-col px-5 pb-8 pt-20 outline-none md:px-10 lg:min-h-svh lg:pb-6">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 py-4 lg:py-5">
-        <h1 className="font-display text-3xl font-black uppercase leading-none md:text-4xl lg:text-5xl">
-          {greet(first)}
-        </h1>
-        <p className="text-sm font-semibold text-white/65">{date}</p>
-      </header>
+    <>
+    <PageCover
+      image={workoutPhoto}
+      position="50% 30%"
+      eyebrow={date}
+      title={greet(first)}
+      sub={data.rest ? "Today is for recovery." : `${data.focus} is on the plan today.`}
+    >
+      <dl className="flex items-stretch gap-8 text-white">
+        <div>
+          <dt className="text-xs font-bold uppercase tracking-wider text-white/65">Streak</dt>
+          <dd className="mt-1 flex items-center gap-2 font-display text-5xl font-black leading-none text-gold md:text-6xl">
+            <Flame size={30} /> {s.current ?? 0}
+          </dd>
+        </div>
+        <div className="border-l border-white/25 pl-8">
+          <dt className="text-xs font-bold uppercase tracking-wider text-white/65">This week</dt>
+          <dd className="mt-1 font-display text-5xl font-black leading-none md:text-6xl">
+            {data.week.done}<span className="text-3xl text-white/60">/{data.week.planned}</span>
+          </dd>
+        </div>
+      </dl>
+    </PageCover>
+    <main id="main" tabIndex={-1} className="mx-auto -mt-6 flex w-full max-w-6xl flex-col px-5 pb-10 outline-none md:px-10">
+      {/* Quick access to the pages that are not in the navbar */}
+      <nav aria-label="Quick access" className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+        {quick.map((q) => (
+          <Link
+            key={q.to}
+            to={q.to}
+            className="on-dark flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-navy px-2 py-2 text-sm font-bold uppercase tracking-wider transition-colors hover:border-gold hover:text-gold sm:justify-start sm:gap-3 sm:px-4"
+          >
+            <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gold text-ink sm:flex">
+              <Icon name={q.icon} />
+            </span>
+            <span className="truncate">{q.label}</span>
+            <span className="ml-auto hidden text-xs font-medium normal-case tracking-normal text-white/55 lg:inline">{q.sub}</span>
+          </Link>
+        ))}
+      </nav>
 
       <div className="grid flex-1 gap-4 lg:grid-cols-12">
         {/* Today's workout, the one main action, and the quick changes */}
@@ -148,27 +198,38 @@ const Today = () => {
                 {data.rest ? "Rest day" : data.focus}
               </h2>
             </div>
-            {data.rest ? null : (
-              <p className="pt-1 text-right text-white/80">
-                <span className="block font-display text-4xl font-black leading-none text-gold md:text-5xl">~{data.minutes}</span>
-                <span className="text-xs font-bold uppercase tracking-wider text-white/60">
-                  min · {total} {total === 1 ? "exercise" : "exercises"}
-                  {started ? ` · ${data.doneToday} done` : ""}
-                </span>
-              </p>
-            )}
           </div>
 
+          {!data.rest && (
+            <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                ["Duration", `About ${data.minutes} min`],
+                ["Volume", `${total} ${total === 1 ? "exercise" : "exercises"}, ${sets} sets`],
+                ["Targets", muscleList || "Full body"],
+                ["Status", finished ? "Finished" : started ? `${data.doneToday} of ${total} done` : "Not started"],
+              ].map(([k, v]) => (
+                <div key={k} className="min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+                  <dt className="text-[11px] font-bold uppercase tracking-wider text-white/55">{k}</dt>
+                  <dd className="mt-0.5 truncate text-sm font-semibold" title={v}>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
           {data.rest ? (
-            <p className="mt-3 max-w-md text-white/75">Nothing planned. Recovery is when you get stronger, so walk, eat well and sleep.</p>
+            <p className="mt-3 text-white/75">Rest day. Walk, eat well and sleep.</p>
           ) : (
-            <ul className="mt-4 flex flex-wrap gap-2" aria-label="Exercises today">
+            <ul className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10" aria-label="Exercises today">
               {shown.map((e) => (
-                <li key={e.name} className="rounded-full border border-white/15 px-3 py-1 text-sm text-white/80">
-                  {e.name} <span className="text-white/50">{e.sets}×{e.reps}</span>
+                <li key={e.name} className="flex items-baseline justify-between gap-4 px-4 py-2.5 text-sm">
+                  <span className="min-w-0 truncate font-semibold">
+                    {e.name}
+                    {e.muscles && <span className="ml-2 font-normal text-white/50">{e.muscles}</span>}
+                  </span>
+                  <span className="shrink-0 font-bold text-gold">{e.sets} × {e.reps}</span>
                 </li>
               ))}
-              {more > 0 && <li className="rounded-full px-2 py-1 text-sm text-white/55">+{more} more</li>}
+              {more > 0 && <li className="px-4 py-2 text-sm text-white/55">+{more} more in the full workout</li>}
             </ul>
           )}
 
@@ -210,14 +271,22 @@ const Today = () => {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {QUICK.map((q) => {
                       const on = data.adjustment?.kind === q.kind;
-                      const open = q.kind === "equipment" && picking;
+                      const open = asking === q.kind || (q.kind === "equipment" && picking);
                       return (
                         <button
                           key={q.kind}
                           type="button"
                           disabled={busy}
                           aria-pressed={on || open}
-                          onClick={() => (q.kind === "equipment" ? setPicking((v) => !v) : save.mutate({ kind: q.kind }))}
+                          onClick={() => {
+                            if (q.kind === "equipment") {
+                              setAsking(null);
+                              setPicking((v) => !v);
+                            } else {
+                              setPicking(false);
+                              setAsking((v) => (v === q.kind ? null : q.kind));
+                            }
+                          }}
                           className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${
                             on || open ? "border-gold bg-gold text-ink" : "border-white/25 text-white/85 hover:border-gold hover:text-gold"
                           }`}
@@ -227,6 +296,22 @@ const Today = () => {
                       );
                     })}
                   </div>
+
+                  {question && (
+                    <div role="alertdialog" aria-labelledby="ask-h" className="mt-3 rounded-xl border border-gold/50 bg-gold/10 p-4">
+                      <p id="ask-h" className="font-semibold">{question.ask}</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {question.yes.map((y) => (
+                          <Btn key={y.kind} type="button" disabled={busy} onClick={() => save.mutate({ kind: y.kind })} className="!px-4 !py-2">
+                            {y.label}
+                          </Btn>
+                        ))}
+                        <Btn type="button" variant="line" disabled={busy} onClick={() => setAsking(null)} className="!px-4 !py-2">
+                          No, keep it
+                        </Btn>
+                      </div>
+                    </div>
+                  )}
 
                   {picking && (
                     <fieldset className="mt-3 rounded-xl border border-white/15 p-3">
@@ -256,7 +341,7 @@ const Today = () => {
         </Card>
 
         {/* Right column: progress, next meal, coach */}
-        <div className="grid content-stretch gap-4 lg:col-span-4 lg:grid-rows-[auto_1fr_1fr]">
+        <div className="grid content-stretch gap-4 lg:col-span-4 lg:grid-rows-[auto_1fr]">
           <Card delay={0.05} className="!p-5">
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -272,18 +357,11 @@ const Today = () => {
                 <p className="mt-1 flex items-center justify-end gap-1 font-display text-4xl font-black leading-none text-gold">
                   <Flame size={22} /> {s.current ?? 0}
                 </p>
-                <p className="mt-1 text-xs text-white/60">best {s.longest ?? 0}</p>
+                <p className="mt-1 text-xs text-white/60">in a row</p>
               </div>
             </div>
             <div className="mt-3">
               <Bar value={data.week.done} max={data.week.planned} label="Workouts completed this week" />
-            </div>
-            <div className="mt-4 flex items-baseline justify-between gap-3 text-xs">
-              <span className="font-bold uppercase tracking-wider text-white/60">Level {s.level ?? 1}</span>
-              <span className="text-white/60">{nf(s.xp ?? 0)} XP · {levelPct}% to {(s.level ?? 1) + 1}</span>
-            </div>
-            <div className="mt-1.5">
-              <Bar value={levelPct} max={100} label={`Progress to level ${(s.level ?? 1) + 1}`} />
             </div>
           </Card>
 
@@ -300,23 +378,16 @@ const Today = () => {
             ) : (
               <>
                 <p className="mt-2 text-sm text-white/65">No meal plan yet.</p>
-                <Link to="/dietplan" className="mt-2 inline-block text-sm font-bold uppercase tracking-wider text-gold underline underline-offset-4">
+                <Link to="/app/nutrition" className="mt-2 inline-block text-sm font-bold uppercase tracking-wider text-gold underline underline-offset-4">
                   Build my meal plan
                 </Link>
               </>
             )}
           </Card>
-
-          <Card delay={0.15} className="!p-5">
-            <Label>Coach</Label>
-            <p className="mt-2 line-clamp-4 text-white/90">{data.message}</p>
-            <Link to="/aicoach" className="mt-2.5 inline-block text-sm font-bold uppercase tracking-wider text-white/70 underline underline-offset-4 hover:text-gold">
-              Ask the coach
-            </Link>
-          </Card>
         </div>
       </div>
     </main>
+    </>
   );
 };
 

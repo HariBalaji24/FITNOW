@@ -7,8 +7,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#050505" />
     <title>FitNow</title>
-    <script>try{document.documentElement.dataset.theme=localStorage.getItem("fn-theme")||"dark"}catch(e){}</script>
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem("fn-theme")||"dark";document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==="light"?"#f4f5ef":"#050505"}catch(e){}</script>
     
   </head>
   <body>

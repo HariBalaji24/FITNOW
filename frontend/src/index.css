@@ -21,6 +21,13 @@ html[data-theme="light"] .text-gold { color: #4d6b00; }
 html[data-theme="light"] .on-dark .text-gold { color: var(--color-gold); }
 html[data-theme="light"] .on-dark { color: #fff; }
 
+html { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+html[data-theme="light"] { color-scheme: light; }
+a, button, summary, [role="tab"], label { touch-action: manipulation; }
+h1, h2, h3 { text-wrap: balance; scroll-margin-top: 5rem; }
+
+/* Sky palette: the page fades from a lighter blue at the top to the deepest at the bottom. */
+html { background: var(--color-page); }
 body {
   font-family: var(--font-body);
   background: var(--color-page);
@@ -74,3 +81,14 @@ input[type="number"]::-webkit-outer-spin-button {
   100% { transform: translateX(260%); }
 }
 .fn-sweep { animation: fn-sweep 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+
+/* Loading placeholders: a soft light sweeping across a flat block. */
+.fn-shimmer {
+  background-color: rgb(255 255 255 / 0.07);
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.09) 50%, transparent 80%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: fn-shimmer 1.6s ease-in-out infinite;
+}
+html[data-theme="light"] .fn-shimmer { background-color: rgb(11 11 11 / 0.08); background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.55) 50%, transparent 80%); }
+@keyframes fn-shimmer { from { background-position: 160% 0; } to { background-position: -60% 0; } }

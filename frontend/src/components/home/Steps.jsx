@@ -8,11 +8,11 @@ const Steps = () => (
             From sign&#8209;in to <span className="text-gold">first set</span>
           </h2>
         </Reveal>
-        <ol className="mt-12 grid gap-5 md:grid-cols-4">
+        <ol className="mt-12 grid gap-x-8 gap-y-10 md:grid-cols-4">
           {steps.map(([t, b], i) => (
             <li key={t}>
               <Reveal delay={i * 0.08} className="h-full">
-                <div className="h-full rounded-2xl border border-white/10 bg-navy p-6">
+                <div className="h-full border-t-2 border-gold pt-5">
                   <span className="font-display text-6xl font-black leading-none text-gold">0{i + 1}</span>
                   <h3 className="mt-6 font-display text-2xl font-extrabold uppercase">{t}</h3>
                   <p className="mt-2 text-sm text-white/70">{b}</p>

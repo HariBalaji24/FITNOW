@@ -11,7 +11,7 @@ const RenameGroup = ({ name, onSave, busy }) => {
     return (
       <button
         onClick={() => { setDraft(name); setEditing(true); }}
-        className="border-b-2 border-white/30 pb-0.5 font-semibold transition-colors hover:border-gold hover:text-gold"
+        className="min-h-10 rounded-md border-2 border-white/30 px-4 text-xs font-bold uppercase tracking-wider transition-colors hover:border-gold hover:text-gold"
       >
         Rename group
       </button>

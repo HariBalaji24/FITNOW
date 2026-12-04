@@ -15,7 +15,7 @@ const Chip = ({ active, children, onClick }) => (
     role="radio"
     aria-checked={active}
     onClick={onClick}
-    className={`rounded-lg border px-4 py-2.5 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 ${
+    className={`rounded-lg border px-4 py-2.5 text-sm font-semibold transition-[transform,border-color,background-color,color,box-shadow,opacity] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 ${
       active
         ? "border-gold bg-gold text-ink"
         : "border-white/20 bg-white/[0.04] text-white hover:border-gold/70"
@@ -61,13 +61,13 @@ const Details = () => {
   // Not signed in: go sign in. Profile already saved: nothing to fill in, go home.
   useEffect(() => {
     if (!token) {
-      navigate("/signin");
+      navigate("/login");
       return;
     }
     if (!id) return;
     axios
       .get(`${url}/userdetails/${id}`)
-      .then(() => navigate("/"))
+      .then(() => navigate("/app/today"))
       .catch(() => {}); // 404 means the profile is still empty, which is why we are here
   }, [token, id, url, navigate]);
 
@@ -106,7 +106,7 @@ const Details = () => {
       await axios.post(`${url}/adddetails`, { ...data, userid: id });
       refreshDetails();
       toast.success("Saved", { position: "top-center" });
-      setTimeout(() => navigate("/plan-choice"), 900);
+      setTimeout(() => navigate("/onboarding/plan"), 900);
     } catch (error) {
       toast.error(error.response?.data?.message || "Something went wrong. Try again.", { position: "top-center" });
       console.log(error);

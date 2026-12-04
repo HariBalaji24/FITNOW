@@ -112,7 +112,7 @@ export const Choice = ({ on, onClick, children, role = "radio", className = "", 
     aria-checked={on}
     {...rest}
     onClick={onClick}
-    className={`min-h-11 rounded-lg border px-4 py-2.5 text-left text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 ${
+    className={`min-h-11 rounded-lg border px-4 py-2.5 text-left text-sm font-semibold transition-[transform,border-color,background-color,color,box-shadow,opacity] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 ${
       on ? "border-gold bg-gold text-ink" : "border-white/20 bg-white/[0.04] text-white hover:border-gold/70"
     } ${className}`}
   >
@@ -137,7 +137,19 @@ export const Tag = ({ children, tone = "plain" }) => (
   </span>
 );
 
-export const Card = ({ children, className = "" }) => <section className={`on-dark rounded-2xl border border-white/10 bg-navy p-6 sm:p-7 ${className}`}>{children}</section>;
+/* A flat card. With `image`, a photo strip sits across the top and the optional `title` is set over it. */
+export const Card = ({ children, className = "", image, title, pad = "p-4 sm:p-5" }) => (
+  <section className={`on-dark overflow-hidden rounded-2xl border border-white/10 bg-navy ${image ? "" : pad} ${className}`}>
+    {image && (
+      <div className="relative h-20 sm:h-24">
+        <img src={image} alt="" width={640} height={160} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/40 to-transparent" />
+        {title && <h3 className="absolute inset-x-4 bottom-2 font-display text-2xl font-extrabold uppercase leading-none text-white sm:inset-x-5">{title}</h3>}
+      </div>
+    )}
+    {image ? <div className={pad}>{children}</div> : children}
+  </section>
+);
 
 /* What an item in a meal is, in the three groups from the brief. */
 export const itemTag = (i) => {

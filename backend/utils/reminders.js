@@ -71,7 +71,7 @@ export function startReminderEmails() {
           from: SMTP_FROM || SMTP_USER,
           to: u.email,
           subject: stats.current > 0 ? `Keep your ${stats.current}-session streak alive` : "Your workout is waiting",
-          text: `Hi ${first},\n\n${line}\n\nOpen today's session: ${SITE_URL || "http://localhost:5173"}/workouts\n\nTurn these emails off any time in Progress > Reminders.\n\nFitNow`,
+          text: `Hi ${first},\n\n${line}\n\nOpen today's session: ${SITE_URL || "http://localhost:5173"}/app/workouts\n\nTurn these emails off any time in Progress > Reminders.\n\nFitNow`,
         });
       }
     } catch (err) {

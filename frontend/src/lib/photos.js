@@ -36,7 +36,9 @@ export const trainingPhoto = (focus = "", index = 0) => {
   return TRAIN[index % TRAIN.length];
 };
 
-export const MEAL_PHOTOS = { breakfast, snack1: smoothie, lunch, snack2: snack, dinner };
+export const MEAL_PHOTOS = { breakfast, snack1: smoothie, lunch, snack2: snack, snack: smoothie, dinner };
+/* Banner photos for the Diet page cards. */
+export const DIET_PHOTOS = { eat: lunch, cook: dinner, budget: toast, diet: salad, survival: snack, plan: smoothie, progress: breakfast, protein: smoothie };
 export const MEAL_ALT = { salad, toast, lunch };
 export const GROUP_PHOTOS = [run, boxing, gym];
 export const groupPhoto = (id = 0) => GROUP_PHOTOS[Math.abs(Number(id) || 0) % GROUP_PHOTOS.length];

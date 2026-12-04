@@ -110,11 +110,10 @@ const Profile = () => {
       <>
         <PageHero
           image={tattoo}
-          eyebrow="Profile"
           title="Finish setup"
           sub="Five short pages and your workouts and meals get built. The hardest part is starting."
         >
-          <Btn to="/details">Complete profile</Btn>
+          <Btn to="/onboarding/profile">Complete profile</Btn>
         </PageHero>
       </>
     );

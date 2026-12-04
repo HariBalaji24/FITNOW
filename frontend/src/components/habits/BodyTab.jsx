@@ -175,7 +175,7 @@ const BodyTab = () => {
       </form>
 
       {rows && rows.length === 0 && (
-        <p className="mt-8 max-w-lg text-white/70">No entries yet. Log your weight once a week and the chart builds itself.</p>
+        <p className="mt-8 text-white/70">No entries yet. Log your weight weekly to build the chart.</p>
       )}
 
       {rows && rows.length > 0 && (

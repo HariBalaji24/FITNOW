@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Btn } from "../ui";
+import { Btn, PanelSkeleton } from "../ui";
+import { DIET_PHOTOS } from "../../lib/photos";
 import { Card, Choice, Ghost, Tag, Note, notify, usePrefs, useFoods, useDietApi, attempt } from "./shared";
 
 const SOURCES = [
@@ -44,14 +45,10 @@ const budgetFrom = (p) => {
   return BUDGETS.find(([, , v]) => v === p.daily_budget)?.[0] ?? "custom";
 };
 
-const Q = ({ n, title, hint, children }) => (
-  <Card>
-    <h3 className="font-display text-3xl font-extrabold uppercase leading-none">
-      <span className="mr-3 text-gold">{n}</span>
-      {title}
-    </h3>
-    {hint && <p className="mt-2 text-sm text-white/60">{hint}</p>}
-    <div className="mt-5">{children}</div>
+const Q = ({ n, title, hint, image, children }) => (
+  <Card image={image} title={`${n}. ${title}`}>
+    {hint && <p className="-mt-1 mb-3 text-sm text-white/65">{hint}</p>}
+    {children}
   </Card>
 );
 
@@ -140,7 +137,7 @@ const SetupTab = ({ onSaved }) => {
     });
   }, [prefs.data, f]);
 
-  if (prefs.isPending || !f) return <p className="text-lg text-white/60" role="status">Loading your food setup</p>;
+  if (prefs.isPending || !f) return <PanelSkeleton label="Loading your food setup" rows={4} />;
 
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
   const toggleIn = (key, v) => set({ [key]: f[key].includes(v) ? f[key].filter((x) => x !== v) : [...f[key], v] });
@@ -180,16 +177,16 @@ const SetupTab = ({ onSaved }) => {
   const survival = (foods.data ?? []).filter((x) => x.hostel_friendly);
 
   return (
-    <div className="grid gap-6">
-      <p className="max-w-2xl text-white/75">The more we know about how you really eat, the less you have to change. Every question changes what we suggest.</p>
+    <div className="grid gap-4">
+      <p className="text-sm text-white/75">The more we know about how you eat, the less you have to change.</p>
 
-      <Q n="1" title="Where do you usually eat?">
+      <Q n="1" image={DIET_PHOTOS.eat} title="Where do you usually eat?">
         <div role="radiogroup" aria-label="Where you usually eat" className="flex flex-wrap gap-2.5">
           {SOURCES.map(([k, t]) => <Choice key={k} on={f.meal_source === k} onClick={() => set({ meal_source: k })}>{t}</Choice>)}
         </div>
       </Q>
 
-      <Q n="2" title="What cooking access do you have?" hint="Pick all that apply. We never suggest food you cannot make.">
+      <Q n="2" image={DIET_PHOTOS.cook} title="What cooking access do you have?" hint="Pick all that apply. We never suggest food you cannot make.">
         <div role="group" aria-label="Cooking access" className="flex flex-wrap gap-2.5">
           {ACCESS.map(([k, t]) => <Choice key={k} role="checkbox" on={f.cooking_access.includes(k)} onClick={() => pickAccess(k)}>{t}</Choice>)}
         </div>
@@ -199,7 +196,7 @@ const SetupTab = ({ onSaved }) => {
         </label>
       </Q>
 
-      <Q n="3" title="What is your food budget?" hint="Hostel students: choose the last option and we will only suggest small extras on top of your mess food.">
+      <Q n="3" image={DIET_PHOTOS.budget} title="What is your food budget?" hint="Hostel students: choose the last option and we will only suggest small extras on top of your mess food.">
         <div role="radiogroup" aria-label="Food budget" className="flex flex-wrap gap-2.5">
           {BUDGETS.map(([k, t]) => <Choice key={k} on={f.budget === k} onClick={() => set({ budget: k })}>{t}</Choice>)}
         </div>
@@ -222,26 +219,26 @@ const SetupTab = ({ onSaved }) => {
         )}
       </Q>
 
-      <Q n="4" title="Your diet">
+      <Q n="4" image={DIET_PHOTOS.diet} title="Your diet">
         <div role="radiogroup" aria-label="Diet type" className="flex flex-wrap gap-2.5">
           {DIETS.map(([k, t]) => <Choice key={k} on={f.diet_type === k} onClick={() => set({ diet_type: k })}>{t}</Choice>)}
         </div>
-        <p className="mb-3 mt-6 text-sm font-semibold">Allergies</p>
+        <p className="mb-2 mt-4 text-sm font-semibold">Allergies</p>
         <div role="group" aria-label="Allergies" className="flex flex-wrap gap-2.5">
           {[...ALLERGIES, ...f.allergies.filter((a) => !ALLERGIES.some((x) => x.toLowerCase() === a.toLowerCase()))].map((a) => {
             const on = f.allergies.some((x) => x.toLowerCase() === a.toLowerCase());
             return <Choice key={a} role="checkbox" on={on} onClick={() => set({ allergies: on ? f.allergies.filter((x) => x.toLowerCase() !== a.toLowerCase()) : [...f.allergies, a] })}>{a}</Choice>;
           })}
         </div>
-        <p className="mb-3 mt-6 text-sm font-semibold">Foods you dislike</p>
+        <p className="mb-2 mt-4 text-sm font-semibold">Foods you dislike</p>
         <WordList label="Add a disliked food" words={f.disliked_foods} onChange={(w) => set({ disliked_foods: w })} placeholder="Oats, curd rice…" />
-        <p className="mb-3 mt-6 text-sm font-semibold">Regional food you prefer</p>
+        <p className="mb-2 mt-4 text-sm font-semibold">Regional food you prefer</p>
         <div role="radiogroup" aria-label="Regional preference" className="flex flex-wrap gap-2.5">
           {REGIONS.map(([k, t]) => <Choice key={k || "any"} on={f.preferred_region === k} onClick={() => set({ preferred_region: k })}>{t}</Choice>)}
         </div>
       </Q>
 
-      <Q n="5" title="Hostel survival foods" hint="Cheap foods that need little or no cooking. Tick what you can buy.">
+      <Q n="5" image={DIET_PHOTOS.survival} title="Hostel survival foods" hint="Cheap foods that need little or no cooking. Tick what you can buy.">
         {foods.isPending ? (
           <p className="text-white/60" role="status">Loading foods</p>
         ) : (

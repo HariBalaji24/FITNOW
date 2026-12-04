@@ -215,7 +215,7 @@ const AiCoach = () => {
               aria-label="Message to your coach"
               autoComplete="off"
               enterKeyHint="send"
-              className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-base text-white outline-none placeholder:text-white/45"
+              className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-base text-white !outline-none placeholder:text-white/45"
             />
             <button
               type="submit"

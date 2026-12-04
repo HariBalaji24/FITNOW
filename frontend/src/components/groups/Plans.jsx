@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { Context } from "../../context/context";
-import { Btn } from "../ui";
+import { Btn, PanelSkeleton } from "../ui";
 import { isRestDay, parseExercises } from "../../lib/plan";
 import { plural } from "../../lib/plural";
 import { card, errorText, ago, brief } from "./util";
@@ -49,7 +49,7 @@ const GroupPlan = ({ groupId }) => {
 
   if (isError) {
     return (
-      <p className={`${card} p-6 text-white/75`}>
+      <p className={`${card} p-4 text-white/75`}>
         Could not load the group plan.{" "}
         <button onClick={() => refetch()} className="font-semibold text-gold underline underline-offset-4">
           Try again
@@ -57,22 +57,22 @@ const GroupPlan = ({ groupId }) => {
       </p>
     );
   }
-  if (!data) return <p className="text-white/60" role="status">Loading the group plan</p>;
+  if (!data) return <PanelSkeleton label="Loading the group plan" rows={2} />;
 
   const busy = setPlan.isPending || clear.isPending || follow.isPending || unfollow.isPending;
   const { plan } = data;
 
   return (
     <section aria-labelledby="gp-h">
-      <h2 id="gp-h" className="mb-4 font-display text-3xl font-black uppercase md:text-4xl">
+      <h2 id="gp-h" className="mb-3 font-display text-2xl font-black uppercase leading-none md:text-3xl">
         Group plan
       </h2>
 
       {plan ? (
-        <div className={`${card} p-5 md:p-6`}>
+        <div className={`${card} p-4 md:p-5`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="font-display text-3xl font-extrabold uppercase leading-tight">{plan.title}</p>
+              <p className="font-display text-2xl font-extrabold uppercase leading-tight">{plan.title}</p>
               <p className="mt-1 text-sm text-white/60">
                 Set by {plan.by || "the owner"} · {ago(plan.at)} · {data.followers} {data.followers === 1 ? "member follows" : "members follow"} it
               </p>
@@ -130,7 +130,7 @@ const GroupPlan = ({ groupId }) => {
           </p>
         </div>
       ) : (
-        <p className={`${card} p-6 text-white/70`}>
+        <p className={`${card} p-4 text-white/70`}>
           {data.canSet ? "No group plan yet. Pick one below and everyone can follow it with one tap." : "The owner has not set a group plan yet."}
         </p>
       )}
@@ -220,7 +220,7 @@ const Shared = ({ groupId }) => {
 
   return (
     <section aria-labelledby="sh-h">
-      <h2 id="sh-h" className="mb-4 font-display text-3xl font-black uppercase md:text-4xl">
+      <h2 id="sh-h" className="mb-3 font-display text-2xl font-black uppercase leading-none md:text-3xl">
         Shared workouts
       </h2>
 
@@ -252,16 +252,16 @@ const Shared = ({ groupId }) => {
       )}
 
       {isError ? (
-        <p className={`${card} p-6 text-white/75`}>
+        <p className={`${card} p-4 text-white/75`}>
           Could not load shared workouts.{" "}
           <button onClick={() => refetch()} className="font-semibold text-gold underline underline-offset-4">
             Try again
           </button>
         </p>
       ) : !list ? (
-        <p className="text-white/60" role="status">Loading shared workouts</p>
+        <PanelSkeleton label="Loading shared workouts" rows={2} />
       ) : list.length === 0 ? (
-        <p className={`${card} p-6 text-white/70`}>Nothing shared yet. Share a day from your plan and the group can copy it.</p>
+        <p className={`${card} p-4 text-white/70`}>Nothing shared yet. Share a day from your plan and the group can copy it.</p>
       ) : (
         <ul className="grid gap-3">
           {list.map((w) => {
@@ -339,7 +339,7 @@ const Shared = ({ groupId }) => {
 };
 
 const Plans = ({ groupId }) => (
-  <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
+  <div className="grid gap-6 lg:grid-cols-2 lg:gap-6">
     <GroupPlan groupId={groupId} />
     <Shared groupId={groupId} />
   </div>

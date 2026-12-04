@@ -27,7 +27,7 @@ const Sources = ({ review }) => (
         General training guidance, not medical advice. Session times are estimates. If something hurts, stop and ask a doctor or physiotherapist.
       </p>
       <div className="mt-6">
-        <Link to="/workouts" className="inline-block min-h-11 border-b-2 border-white/30 py-2 font-semibold transition-colors hover:border-gold hover:text-gold">
+        <Link to="/app/workouts" className="inline-block min-h-11 border-b-2 border-white/30 py-2 font-semibold transition-colors hover:border-gold hover:text-gold">
           Go to my workouts
         </Link>
       </div>

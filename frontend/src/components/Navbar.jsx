@@ -5,15 +5,13 @@ import Logo from "./Logo";
 import { wipeCache } from "../lib/queryClient";
 import { Flame } from "./habits/StreakPanel";
 
+/* Daily essentials stay in the bar; Muscles, Rewards and AI Coach are quick-access buttons on the home page. */
 const links = [
-  { label: "Today", to: "/today" },
-  { label: "Workouts", to: "/workouts" },
-  { label: "Muscles", to: "/muscles" },
-  { label: "Diet", to: "/dietplan" },
-  { label: "AI Coach", to: "/aicoach" },
-  { label: "Progress", to: "/progress" },
-  { label: "Rewards", to: "/rewards" },
-  { label: "Groups", to: "/groups" },
+  { label: "Today", to: "/app/today" },
+  { label: "Workouts", to: "/app/workouts" },
+  { label: "Diet", to: "/app/nutrition" },
+  { label: "Progress", to: "/app/progress" },
+  { label: "Groups", to: "/app/groups" },
 ];
 
 const Sun = () => (
@@ -51,6 +49,7 @@ const useAccount = () => {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("fn-theme", next);
+    document.querySelector("meta[name=theme-color]")?.setAttribute("content", next === "light" ? "#f4f5ef" : "#050505");
     setTheme(next);
   };
   const logout = () => {
@@ -71,10 +70,10 @@ const MenuItems = ({ account, onDone, role }) => {
   const r = role ? { role: "menuitem" } : {};
   return (
     <>
-      <Link to="/profile" onClick={onDone} className={itemCls} {...r}>
+      <Link to="/app/settings/profile" onClick={onDone} className={itemCls} {...r}>
         <User /> My profile
       </Link>
-      <Link to="/progress" onClick={onDone} className={itemCls} {...r}>
+      <Link to="/app/progress" onClick={onDone} className={itemCls} {...r}>
         <Flame size={18} className={streak?.current > 0 ? "text-gold" : ""} />
         <span className="flex-1">Streak</span>
         <span className={`font-bold ${streak?.current > 0 ? "text-gold" : "text-white/50"}`}>
@@ -172,6 +171,7 @@ const Navbar = () => {
   const { token } = useContext(Context);
   const [open, setOpen] = useState(false);
   const account = useAccount();
+  const { pathname } = useLocation();
 
   const linkCls = ({ isActive }) =>
     `border-b-2 py-1 text-[13px] font-semibold uppercase tracking-wider transition-colors ${
@@ -180,8 +180,8 @@ const Navbar = () => {
 
   const join = (
     <Link
-      to="/signin"
-      className="bg-gold px-5 py-2.5 rounded-md text-sm font-bold uppercase tracking-wider text-ink transition-transform hover:-translate-y-0.5"
+      to="/signup"
+      className="bg-gold px-5 py-2.5 rounded-lg text-base font-bold text-ink transition-transform hover:-translate-y-0.5"
     >
       Join now
     </Link>
@@ -196,7 +196,7 @@ const Navbar = () => {
 
         <div className="hidden items-center gap-5 xl:gap-7 lg:flex">
           {links.map((l) => (
-            <NavLink key={l.to} to={l.to} className={linkCls}>
+            <NavLink key={l.to} to={l.to} className={(s) => linkCls({ isActive: s.isActive || (l.to === "/app/groups" && pathname.startsWith("/group/")) })}>
               {l.label}
             </NavLink>
           ))}

@@ -189,6 +189,50 @@ const getOverview = async (req, res) => {
   }
 };
 
+/* Lifetime highlights for the Progress page, all from the user's own logs. */
+const getSummary = async (req, res) => {
+  const { user_id } = req.params;
+  try {
+    const today = todayIST();
+    const [done, sets, top, fav, meals, photos, weights] = await Promise.all([
+      db.query(
+        `SELECT COUNT(DISTINCT done_on)::int AS days, COUNT(*)::int AS exercises, MIN(done_on)::text AS first_on,
+                COUNT(DISTINCT done_on) FILTER (WHERE done_on > $2::date - 30)::int AS days30
+         FROM workoutdone WHERE user_id=$1 AND isdone=true`,
+        [user_id, today]
+      ),
+      db.query("SELECT COUNT(*)::int AS sets, COALESCE(SUM(weight * reps), 0)::float AS kg, COALESCE(SUM(reps), 0)::int AS reps FROM set_logs WHERE user_id=$1", [user_id]),
+      db.query("SELECT exercise, weight, reps, logged_on::text AS on FROM set_logs WHERE user_id=$1 AND weight > 0 ORDER BY weight DESC, reps DESC LIMIT 1", [user_id]),
+      db.query("SELECT exercisename AS name, COUNT(*)::int AS n FROM workoutdone WHERE user_id=$1 AND isdone=true AND exercisename IS NOT NULL GROUP BY exercisename ORDER BY n DESC LIMIT 1", [user_id]),
+      db.query("SELECT COUNT(*)::int AS n, COALESCE(AVG(calories) FILTER (WHERE logged_at > NOW() - INTERVAL '7 days'), 0)::float AS avg7 FROM meal_logs WHERE user_id=$1", [user_id]),
+      db.query("SELECT COUNT(*)::int AS n FROM progress_photos WHERE user_id=$1", [user_id]),
+      db.query("SELECT weight, logged_on::text AS on FROM body_metrics WHERE user_id=$1 AND weight IS NOT NULL ORDER BY logged_on", [user_id]),
+    ]);
+    const d = done.rows[0];
+    const w = weights.rows;
+    const weeksActive = d.first_on ? Math.max(1, Math.ceil((dayNum(today) - dayNum(d.first_on)) / 7)) : 0;
+    res.json({
+      trainingDays: d.days,
+      exercisesDone: d.exercises,
+      daysLast30: d.days30,
+      firstWorkout: d.first_on || null,
+      perWeek: weeksActive ? Math.round((d.days / weeksActive) * 10) / 10 : 0,
+      setsLogged: sets.rows[0].sets,
+      repsLogged: sets.rows[0].reps,
+      volumeKg: Math.round(sets.rows[0].kg),
+      heaviest: top.rows[0] || null,
+      favourite: fav.rows[0] || null,
+      mealsLogged: meals.rows[0].n,
+      avgMealKcal: Math.round(meals.rows[0].avg7),
+      photos: photos.rows[0].n,
+      weightStart: w[0]?.weight ?? null,
+      weightNow: w.length ? w[w.length - 1].weight : null,
+    });
+  } catch (err) {
+    fail(res, err, "Could not load your summary");
+  }
+};
+
 // ─── Preferences: weekly goal + reminders ───────────────────────────────────────
 
 const getPrefs = async (req, res) => {
@@ -341,6 +385,35 @@ const getRecords = async (req, res) => {
   }
 };
 
+/* Strength history: for each exercise, the best set of every training day, so the page can chart the maximum over time. */
+const getStrength = async (req, res) => {
+  try {
+    const r = await db.query(
+      `SELECT exercise, to_char(logged_on,'YYYY-MM-DD') AS on,
+              MAX(weight)::float AS weight, MAX(reps)::int AS reps,
+              MAX(weight * (1 + reps / 30.0))::float AS e1rm, SUM(weight * reps)::float AS volume
+       FROM set_logs WHERE user_id=$1 GROUP BY exercise, logged_on ORDER BY logged_on`,
+      [req.params.user_id]
+    );
+    const by = new Map();
+    for (const row of r.rows) {
+      if (!by.has(row.exercise)) by.set(row.exercise, []);
+      by.get(row.exercise).push({ on: row.on, weight: row.weight, reps: row.reps, e1rm: Math.round(row.e1rm * 10) / 10, volume: Math.round(row.volume) });
+    }
+    const exercises = [...by.entries()]
+      .map(([name, series]) => {
+        const loaded = series.some((p) => p.weight > 0);
+        const best = series.reduce((b, p) => (loaded ? (p.weight > b.weight || (p.weight === b.weight && p.reps > b.reps) ? p : b) : p.reps > b.reps ? p : b), series[0]);
+        return { name, loaded, best, sessions: series.length, series: series.slice(-30) };
+      })
+      .sort((a, b) => b.sessions - a.sessions || b.best.weight - a.best.weight)
+      .slice(0, 12);
+    res.json({ exercises });
+  } catch (err) {
+    fail(res, err, "Could not load your strength history");
+  }
+};
+
 // ─── Body measurements ──────────────────────────────────────────────────────────
 
 const getMetrics = async (req, res) => {
@@ -437,12 +510,14 @@ const deletePhoto = async (req, res) => {
 export default {
   getStreak,
   getOverview,
+  getSummary,
   getPrefs,
   savePrefs,
   getSets,
   addSet,
   deleteSet,
   getRecords,
+  getStrength,
   getMetrics,
   saveMetrics,
   deleteMetric,

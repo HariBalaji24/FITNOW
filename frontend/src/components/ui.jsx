@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import rack from "../assets/photos/rack.webp";
 
 export const EASE = [0.16, 1, 0.3, 1];
 
 const btnBase =
-  "inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-md text-sm font-bold uppercase tracking-wider transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0";
+  "inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-base font-bold transition-colors duration-200 disabled:opacity-50 disabled:hover:translate-y-0";
 
 const variants = {
   gold: "bg-gold text-ink",
@@ -48,18 +48,66 @@ export const Rise = ({ children, delay = 0, className = "", as = "div", ...rest 
 };
 
 /* Placeholder shapes shown while a page loads, so the layout does not jump. */
-export const Skeleton = ({ className = "" }) => <div aria-hidden="true" className={`animate-pulse rounded-xl bg-white/10 ${className}`} />;
+export const Skeleton = ({ className = "" }) => <div aria-hidden="true" className={`fn-shimmer rounded-xl ${className}`} />;
 
-export const PageSkeleton = ({ label = "Loading", rows = 3, title = true }) => (
+/* The loading state for a whole page: it fills the screen under the navbar with the shape of a typical
+   page (a header, a tab bar, then cards down to the bottom edge), so nothing jumps when the content lands. */
+export const PageSkeleton = ({ label = "Loading", rows = 6 }) => (
+  <div role="status" aria-live="polite" className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-page">
+    <div aria-hidden="true" className="fn-shimmer h-[34vh] min-h-56 shrink-0 !rounded-none">
+      <div className="mx-auto flex h-full w-full max-w-6xl flex-wrap items-end justify-between gap-6 px-5 pb-10 md:px-10">
+        <div className="w-full max-w-md">
+          <div className="h-3 w-24 rounded bg-white/15" />
+          <div className="mt-4 h-12 w-4/5 rounded-lg bg-white/15 md:h-14" />
+          <div className="mt-4 h-4 w-3/5 rounded bg-white/10" />
+        </div>
+        <div className="hidden gap-8 md:flex">
+          <div className="h-16 w-28 rounded-lg bg-white/10" />
+          <div className="h-16 w-28 rounded-lg bg-white/10" />
+        </div>
+      </div>
+    </div>
+    <div aria-hidden="true" className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-5 pt-5 md:px-10">
+      <Skeleton className="h-12 w-full shrink-0" />
+      <div className="mt-4 grid min-h-0 flex-1 auto-rows-fr gap-4 overflow-hidden sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: rows }, (_, i) => (
+          <Skeleton key={i} className="min-h-32" />
+        ))}
+      </div>
+      <div className="h-6 shrink-0" />
+    </div>
+    <span className="sr-only">{label}</span>
+  </div>
+);
+
+/* A smaller placeholder for one panel or tab, inside a page that has already loaded. */
+export const PanelSkeleton = ({ label = "Loading", rows = 4 }) => (
   <div role="status" aria-live="polite">
-    {title && <Skeleton className="h-12 w-2/3 max-w-md" />}
-    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2">
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-40" />
       ))}
     </div>
     <span className="sr-only">{label}</span>
   </div>
+);
+
+/* A photographic page header. The photo runs edge to edge behind the navbar and fades into the page,
+   with the title set large over it. `children` sits on the right (stats, actions). */
+const FADE = "[mask-image:linear-gradient(to_bottom,#000_55%,transparent)]";
+export const PageCover = ({ image, position = "50% 40%", eyebrow, title, sub, children, className = "" }) => (
+  <header className={`on-dark relative isolate overflow-hidden text-white ${className}`}>
+    <img src={image} alt="" width={1400} height={933} style={{ objectPosition: position }} className={`absolute inset-0 -z-10 h-full w-full object-cover ${FADE}`} />
+    <div aria-hidden="true" className={`absolute inset-0 -z-10 bg-gradient-to-r from-[#050505]/90 via-[#050505]/55 to-[#050505]/15 ${FADE}`} />
+    <div className="mx-auto flex w-full max-w-6xl flex-wrap items-end justify-between gap-x-10 gap-y-6 px-5 pb-10 pt-24 md:px-10 md:pb-14 md:pt-28">
+      <div className="min-w-0 max-w-3xl">
+        {eyebrow && <p className="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-gold">{eyebrow}</p>}
+        <h1 className="font-display text-[clamp(2.5rem,5.5vw,4.5rem)] font-black uppercase leading-[0.9]">{title}</h1>
+        {sub && <p className="mt-4 max-w-xl text-lg text-white/80">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  </header>
 );
 
 /* Standard page wrapper. Pages with a PageHero above them pass `flush`. */
@@ -169,6 +217,12 @@ const PhotoHero = ({ image, title, sub, eyebrow, children }) => (
   </header>
 );
 
+/* Log-in button that returns the person to the page they were on. */
+const LoginButton = ({ children }) => {
+  const { pathname, search } = useLocation();
+  return <Btn to={`/login?next=${encodeURIComponent(pathname + search)}`}>{children}</Btn>;
+};
+
 /* Shown by every signed-in-only page when there is no token. */
 export const SignInGate = ({ title, body, image = rack, cta = "Sign in", preview = null }) => (
   <main className="pt-16">
@@ -181,7 +235,7 @@ export const SignInGate = ({ title, body, image = rack, cta = "Sign in", preview
           {body}
         </Rise>
         <Rise delay={0.2} className="mt-9">
-          <Btn to="/signin">{cta}</Btn>
+          <LoginButton>{cta}</LoginButton>
         </Rise>
       </div>
       <PhotoFrame src={image} fit="66svh" className="lg:justify-self-end" />

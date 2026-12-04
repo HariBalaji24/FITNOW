@@ -58,7 +58,7 @@ const ReminderWatcher = () => {
       });
       n.onclick = () => {
         window.focus();
-        navigate("/workouts");
+        navigate("/app/workouts");
       };
     };
     check();

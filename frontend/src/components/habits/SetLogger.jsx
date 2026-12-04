@@ -9,13 +9,15 @@ const fmtSet = (s) => `${s.weight > 0 ? `${s.weight} kg` : "Bodyweight"} × ${s.
 
 /* Set-by-set log for one exercise.
    `info` is { today, last, best } from the server; `onChange` refreshes it. */
-const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogged, locked = false }) => {
+const SetLogger = ({ exercise, day, defaultReps, plannedSets, markedDone, info, ctx, onChange, onSetLogged, locked = false }) => {
   const { id, token, url } = ctx;
   const headers = { Authorization: `Bearer ${token}` };
   const today = info?.today ?? [];
   const last = info?.last;
   const best = info?.best;
 
+  const filled = markedDone && today.length === 0 ? plannedSets || 0 : today.length;
+  const total = Math.min(Math.max(plannedSets || 0, today.length), 12);
   const [open, setOpen] = useState(false);
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState(defaultReps ? String(defaultReps) : "");
@@ -47,6 +49,31 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
     }
   };
 
+  /* Tapping the next set logs it with the planned reps and last weight; tapping a finished set takes it back. */
+  const tapSet = async (i) => {
+    if (busy) return;
+    if (i < today.length) return remove(today[i].id);
+    if (locked) return setError("Start the session timer at the top first, then log your sets.");
+    const r = Number(reps || defaultReps || hint?.reps);
+    const w = Number(weight || hint?.weight || 0);
+    if (!Number.isInteger(r) || r < 1) {
+      setOpen(true);
+      return setError("Enter the reps for this set.");
+    }
+    setError("");
+    setBusy(true);
+    try {
+      const res = await axios.post(`${url}/sets/${id}`, { exercise, day, reps: r, weight: w }, { headers });
+      if (res.data.isPr) toast.success(`New record: ${res.data.weight} kg`, { icon: "🏆", duration: 3500 });
+      const fresh = await onChange();
+      onSetLogged?.(fresh);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not save that set. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async (setId) => {
     try {
       await axios.delete(`${url}/sets/${id}/${setId}`, { headers });
@@ -57,23 +84,63 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
   };
 
   return (
-    <div className="mt-5 border-t border-white/10 pt-4">
-      <button
-        onClick={() => {
-          setOpen((o) => !o);
-          if (!open && hint) {
-            setWeight(hint.weight > 0 ? String(hint.weight) : "");
-            setReps(String(hint.reps));
-          }
-        }}
-        aria-expanded={open}
-        className="flex min-h-11 w-full items-center justify-between text-left text-sm font-bold uppercase tracking-wider hover:text-gold"
-      >
-        <span>
-          Log sets{today.length > 0 && <span className="ml-2 text-gold">{today.length} done</span>}
-        </span>
-        <span aria-hidden="true">{open ? "−" : "+"}</span>
-      </button>
+    <div>
+      {total > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label={`${filled} of ${plannedSets || total} sets complete. Tap a set to log or undo it.`}>
+          {Array.from({ length: total }, (_, i) => {
+            const isLogged = i < filled;
+            const isNext = !isLogged && i === filled;
+            const real = i < today.length;
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  disabled={busy || (isLogged && !real) || (!isLogged && !isNext)}
+                  onClick={() => tapSet(i)}
+                  aria-pressed={isLogged}
+                  title={real ? `Set ${i + 1}: ${fmtSet(today[i])}. Tap to undo` : isNext ? "Tap to log this set" : undefined}
+                  className={`flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-all duration-200 active:scale-95 ${
+                    isLogged
+                      ? "border-gold bg-gold text-ink"
+                      : isNext
+                        ? "border-gold/70 bg-gold/10 text-gold hover:bg-gold/25"
+                        : "border-white/15 text-white/40"
+                  }`}
+                >
+                  {isLogged && (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7" />
+                    </svg>
+                  )}
+                  Set {i + 1}
+                  {real && <span className="font-semibold opacity-75">· {today[i].reps}{today[i].weight > 0 ? ` × ${today[i].weight} kg` : ""}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <button
+          onClick={() => {
+            setOpen((o) => !o);
+            if (!open && hint) {
+              setWeight(hint.weight > 0 ? String(hint.weight) : "");
+              setReps(String(hint.reps));
+            }
+          }}
+          aria-expanded={open}
+          className={`min-h-9 text-sm font-semibold underline-offset-4 hover:underline ${open ? "text-white/70" : "text-gold"}`}
+        >
+          {open ? "Close" : "Log with weight or reps"}
+        </button>
+        {plannedSets > 0 && (
+          <p className="text-xs font-semibold text-white/60" role="status">
+            {Math.min(filled, plannedSets)} of {plannedSets} sets complete
+          </p>
+        )}
+      </div>
 
       {(open || today.length > 0) && (last || best) && (
         <p className="mt-2 text-xs text-white/60">
@@ -86,25 +153,16 @@ const SetLogger = ({ exercise, day, defaultReps, info, ctx, onChange, onSetLogge
         </p>
       )}
 
-      {today.length > 0 && (
-        <ol className="mt-3 space-y-1.5 text-sm">
-          {today.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-3 rounded-md bg-white/5 px-3 py-1.5">
-              <span>
-                Set {s.set_no} · {fmtSet(s)}
-              </span>
-              <button onClick={() => remove(s.id)} aria-label={`Delete set ${s.set_no}`} className="flex min-h-11 min-w-11 items-center justify-center text-white/50 hover:text-gold">
-                ✕
-              </button>
-            </li>
-          ))}
-        </ol>
+      {error && !open && (
+        <p role="alert" className="mt-1 text-sm font-semibold text-orange-400">
+          {error}
+        </p>
       )}
 
       {open && (
         <form onSubmit={add} noValidate className="mt-3 flex flex-wrap items-end gap-3">
           <label className="block flex-1 text-xs font-bold uppercase tracking-wider text-white/60">
-            Weight (kg)
+            Weight or band (kg)
             <input
               className="fn-field mt-1"
               type="number"

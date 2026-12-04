@@ -63,7 +63,7 @@ const AddExercise = ({ onAdd, busy, taken }) => {
             {part && (
               <p className="mt-3 text-sm text-white/70">
                 {part.does}{" "}
-                <Link to={`/muscles?group=${encodeURIComponent(muscle)}&part=${part.id}`} className="whitespace-nowrap text-gold underline underline-offset-2">
+                <Link to={`/app/muscles?group=${encodeURIComponent(muscle)}&part=${part.id}`} className="whitespace-nowrap text-gold underline underline-offset-2">
                   Read more
                 </Link>
               </p>

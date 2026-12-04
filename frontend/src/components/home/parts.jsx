@@ -12,6 +12,10 @@ export const Icon = ({ name }) => {
     meal: "M7 3v8a2 2 0 0 0 2 2v8M11 3v8M7 7h4M17 21V3c-2 1-3 4-3 8h3",
     chat: "M4 5h16v11H9l-5 4z",
     chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+    muscle: "M5 14c0-4 3-8 7-8s7 4 7 8-3 5-7 5-7-1-7-5zM9 12c1 1 5 1 6 0",
+    trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a3 3 0 0 0 4 3M16 6h4v2a3 3 0 0 1-4 3M12 13v4M8 20h8M10 17h4",
+    users: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-1-5.8M21 20a5 5 0 0 0-4-4.9",
+    sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5",
     bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
   };
   return (
@@ -74,7 +78,7 @@ export const ParallaxImage = ({ src, alt = "", className = "", range = 10, posit
 export const Cta = ({ to, children, variant = "gold" }) => (
   <Link
     to={to}
-    className={`inline-flex items-center justify-center gap-2 rounded-md px-7 py-4 text-sm font-bold uppercase tracking-wider transition-transform duration-200 hover:-translate-y-0.5 ${
+    className={`inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-bold uppercase tracking-wider transition-transform duration-200 hover:-translate-y-0.5 ${
       variant === "gold" ? "bg-gold text-ink" : "border border-white/30 text-white hover:border-gold hover:text-gold"
     }`}
   >

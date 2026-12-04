@@ -1,44 +1,22 @@
-import React, { useState, useContext } from "react";
+import { useState, useContext } from "react";
 import axios from "axios";
-import { useGoogleLogin } from "@react-oauth/google";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { ROUTES, safeNext } from "../lib/routes";
+import { startGoogleSignIn } from "../lib/googleAuth";
 import { Context } from "../context/context";
 import deadlift from "../assets/photos/deadlift.webp";
 import { Rise } from "../components/ui";
 import Logo from "../components/Logo";
 import toast from "react-hot-toast";
 
-const Login = () => {
-  const { setId, url, setlogged} = useContext(Context);
-  const [isSignup, setIsSignup] = useState(true);
+const Login = ({ mode = "signup" }) => {
+  const { setId, url } = useContext(Context);
+  const isSignup = mode === "signup";
   const [user, setuser] = useState({ name: "", email: "", password: "" });
   const navigate = useNavigate();
-
-  const responsegoogle = async (authResult) => {
-    try {
-      if (authResult.code) {
-        const response = await axios.get(
-          `${url}/google?code=${authResult.code}`
-        );
-        const { token, userid, hasProfile } = response.data;
-        localStorage.setItem("auth-token", token);
-        setId(userid);
-        setlogged(true);
-        navigate(hasProfile ? "/" : "/details");
-      } else if (authResult.error) {
-        toast.error("Google sign-in was cancelled");
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Google sign-in failed. Try again.");
-      console.error(error);
-    }
-  };
-
-  const googlelogin = useGoogleLogin({
-    onSuccess: responsegoogle,
-    onError: responsegoogle,
-    flow: "auth-code",
-  });
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"), null);
+  const qs = next ? `?next=${encodeURIComponent(next)}` : "";
 
   const handlesubmit = async (e) => {
      e.preventDefault();
@@ -73,7 +51,7 @@ const Login = () => {
         })
         console.log(data.signin)
         // A new account, or an old one that never finished the questions, goes to the profile form
-        setTimeout(() => navigate(data.hasProfile ? "/" : "/details"), 1000)
+        setTimeout(() => navigate(data.hasProfile ? next || ROUTES.today : ROUTES.onboardingProfile), 1000)
       }
       else{
         toast.error(`${data.message}`,{
@@ -96,7 +74,7 @@ const Login = () => {
   return (
     <main className="grid min-h-screen md:grid-cols-[1.05fr_1fr]">
       <div className="on-dark relative hidden overflow-hidden bg-navy md:block">
-        <img src={deadlift} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+        <img src={deadlift} alt="" width={1400} height={933} className="absolute inset-0 h-full w-full object-cover opacity-45" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-transparent" />
         <div className="relative flex h-full flex-col justify-between p-12">
           <Link to="/" className="inline-block">
@@ -155,7 +133,7 @@ const Login = () => {
 
             <button
               type="submit"
-              className="w-full bg-gold py-4 rounded-md text-sm font-bold uppercase tracking-wider text-ink transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0"
+              className="w-full bg-gold py-4 rounded-lg text-base font-bold text-ink transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0"
             >
               {isSignup ? "Sign up" : "Log in"}
             </button>
@@ -169,10 +147,10 @@ const Login = () => {
 
           <button
             type="button"
-            onClick={googlelogin}
-            className="flex w-full items-center justify-center gap-3 rounded-md border border-white/30 py-3.5 font-semibold transition-colors hover:border-gold hover:text-gold"
+            onClick={() => startGoogleSignIn(next)}
+            className="flex w-full items-center justify-center gap-3 rounded-full border border-white/30 py-3.5 font-semibold transition-colors hover:border-gold hover:text-gold"
           >
-            <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="" className="w-5" />
+            <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="" width={20} height={20} className="w-5" />
             Continue with Google
           </button>
 
@@ -180,7 +158,7 @@ const Login = () => {
             {isSignup ? "Already have an account?" : "New here?"}
             <button
               type="button"
-              onClick={() => setIsSignup(!isSignup)}
+              onClick={() => navigate(`${isSignup ? ROUTES.login : ROUTES.signup}${qs}`, { replace: true })}
               className="ml-2 border-b-2 border-gold font-semibold text-white transition-colors hover:text-gold"
             >
               {isSignup ? "Log in" : "Sign up"}

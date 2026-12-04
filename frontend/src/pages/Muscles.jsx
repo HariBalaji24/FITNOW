@@ -1,5 +1,6 @@
 import { useSearchParams, Link } from "react-router-dom";
-import { Page } from "../components/ui";
+import { Page, PageCover } from "../components/ui";
+import pullup from "../assets/photos/pullup.webp";
 import BodyViewer from "../components/muscles/BodyViewer";
 import { ANATOMY, ANATOMY_GROUPS, FURTHER_READING } from "../lib/anatomy";
 
@@ -10,15 +11,10 @@ const Muscles = () => {
   const focus = params.get("part");
 
   return (
-    <Page>
-      <p className="text-sm font-bold uppercase tracking-[0.3em] text-gold">Learn</p>
-      <h1 className="mt-2 font-display text-5xl font-black uppercase leading-none md:text-7xl">Know your muscles</h1>
-      <p className="mt-4 max-w-2xl text-white/75">
-        Pick a muscle group to see its parts, what each one does and which exercises train it. The same list appears
-        when you add an exercise in the workout builder, so you can choose the part you want to work.
-      </p>
-
-      <div className="mt-8 grid gap-10 lg:grid-cols-[440px_1fr]">
+    <>
+    <PageCover image={pullup} position="50% 25%" eyebrow="Learn" title="Know your muscles" sub="Pick a muscle group to see its parts, what each one does and which exercises train it. The same list appears in the workout builder." />
+    <Page flush className="!pt-4">
+      <div className="grid gap-10 lg:grid-cols-[440px_1fr]">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <BodyViewer group={group} partId={focus} onSelect={(id, g) => setParams({ group: g, part: id })} />
         </div>
@@ -87,9 +83,10 @@ const Muscles = () => {
       </section>
 
       <p className="mt-8 text-sm">
-        <Link to="/workouts/build" className="font-bold text-gold underline underline-offset-2">Open the workout builder →</Link>
+        <Link to="/app/workouts/builder" className="font-bold text-gold underline underline-offset-2">Open the workout builder →</Link>
       </p>
     </Page>
+    </>
   );
 };
 

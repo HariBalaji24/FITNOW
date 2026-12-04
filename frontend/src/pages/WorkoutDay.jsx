@@ -1,23 +1,69 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Context } from "../context/context";
-import { Page, PageHero, PageSkeleton, SignInGate, Btn, EASE } from "../components/ui";
-import { parseExercises, isRestDay } from "../lib/plan";
+import { Page, PageCover, PageSkeleton, SignInGate, Btn, EASE } from "../components/ui";
+import { parseExercises, isRestDay, uniqueMuscles } from "../lib/plan";
+import { trainingPhoto } from "../lib/photos";
+import { exerciseInfo, partsOf, equipmentOf, restOf, demoUrl, tidy } from "../lib/exerciseInfo";
+import { coachLine, TIPS, warmup, cooldown } from "../lib/motivation";
 import press from "../assets/photos/press.webp";
 import SetLogger from "../components/habits/SetLogger";
 import AddExercise from "../components/builder/AddExercise";
 import PartialDone from "../components/habits/PartialDone";
-import { RestBar, SessionBar, useRestTimer, useSessionClock } from "../components/habits/Timers";
+import { RestBar, SessionBar, useRestTimer, useSessionClock, useStored } from "../components/habits/Timers";
+
+/* A short burst of dots when the last exercise is ticked. Skipped for people who prefer reduced motion. */
+const Burst = () => {
+  const reduce = useReducedMotion();
+  if (reduce) return null;
+  const colours = ["#c6f432", "#e3fb9c", "#f4f5ef", "#8fb81f"];
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
+      {Array.from({ length: 30 }, (_, i) => (
+        <motion.span
+          key={i}
+          className="absolute left-1/2 top-1/3 h-2.5 w-2.5 rounded-full"
+          style={{ background: colours[i % 4] }}
+          initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+          animate={{ x: Math.cos(i * 0.9) * (150 + (i % 5) * 45), y: Math.sin(i * 0.9) * (130 + (i % 4) * 40) + 140, opacity: 0, scale: 0.4 }}
+          transition={{ duration: 1.5, ease: EASE }}
+        />
+      ))}
+    </div>
+  );
+};
+
+/* A tick-list the person can work through, for the warm-up and the cool-down. */
+const Checklist = ({ title, items, accent }) => {
+  const [ticked, setTicked] = useState({});
+  return (
+    <div>
+      <h3 className={`font-display text-xl font-extrabold uppercase ${accent ? "text-gold" : ""}`}>{title}</h3>
+      <ul className="mt-2 space-y-1">
+        {items.map((t, i) => (
+          <li key={t}>
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5 text-sm leading-snug text-white/80">
+              <input type="checkbox" checked={!!ticked[i]} onChange={() => setTicked((v) => ({ ...v, [i]: !v[i] }))} className="mt-0.5 h-5 w-5 shrink-0 accent-[#c6f432]" />
+              <span className={ticked[i] ? "text-white/45 line-through" : ""}>{t}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
 
 const Workoutforeachday = () => {
   const { day: dayParam } = useParams();
   const dayNo = Number(dayParam);
   const { id, url, token, refreshStreak } = useContext(Context);
-  const timer = useRestTimer(90);
+  const dateKey = new Date().toLocaleDateString("en-CA");
+  const storeKey = (what) => (id && Number.isInteger(dayNo) ? `fn-${what}-${id}-${dayNo}-${dateKey}` : undefined);
+  const timer = useRestTimer(90, storeKey("rest"));
 
   const [plan, setPlan] = useState(null);
   const [state, setState] = useState("loading"); // loading | ready | missing | error
@@ -114,6 +160,18 @@ const Workoutforeachday = () => {
   const completed = exercises.reduce((n, _, i) => n + (done[i] ? 1 : 0), 0);
   const allDone = !rest && exercises.length > 0 && completed === exercises.length;
 
+  const wasDone = useRef(null);
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    // celebrate only when the last tick happens on this page, not when a finished day is opened
+    if (wasDone.current === false && allDone) {
+      setBurst(true);
+      const t = setTimeout(() => setBurst(false), 1800);
+      return () => clearTimeout(t);
+    }
+    if (state === "ready") wasDone.current = allDone;
+  }, [allDone, state]);
+
   const asList = exercises.map((e) => ({ name: e.name, sets: e.sets, reps: e.reps, note: e.note, userNote: e.userNote, muscle: e.muscles, kcal: e.kcal }));
 
   /* Saves this day's full exercise list, then reloads the plan and today's ticks. */
@@ -138,9 +196,21 @@ const Workoutforeachday = () => {
   };
 
   const loggedCount = (name, data = sets) => data?.[name]?.today?.length ?? 0;
-  const finished = allDone;
-  const session = useSessionClock(finished);
+  const [wrapped, setWrapped] = useStored(storeKey("wrapped"), false); // the user ended the session early
+  const finished = allDone || wrapped;
+  const session = useSessionClock(finished, storeKey("session"));
   const locked = !session.active && !finished;
+
+  const finishWorkout = () => {
+    const left = exercises.length - completed;
+    if (left > 0 && !window.confirm(`${left} ${left === 1 ? "exercise is" : "exercises are"} not ticked off. Finish today's workout anyway?`)) return;
+    timer.stop();
+    setWrapped(true);
+    setBurst(true);
+    setTimeout(() => setBurst(false), 1800);
+    toast.success("Workout finished. Nice work.");
+    document.getElementById("wrap-up")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const toggleDone = async (index, name) => {
     const next = !done[index];
@@ -180,11 +250,11 @@ const Workoutforeachday = () => {
     return (
       <Page>
         <h1 className="font-display text-5xl font-black uppercase">{state === "missing" ? "No such day" : "Could not load this day"}</h1>
-        <p className="mt-3 max-w-md text-white/70">
+        <p className="mt-3 text-white/70">
           {state === "missing" ? `Your plan has no Day ${dayParam}.` : "Check your connection and try again."}
         </p>
         <div className="mt-6">
-          <Btn to="/workouts">Back to my week</Btn>
+          <Btn to="/app/workouts">Back to my week</Btn>
         </div>
       </Page>
     );
@@ -192,17 +262,22 @@ const Workoutforeachday = () => {
 
   const totalSets = exercises.reduce((n, e) => n + (e.sets || 0), 0);
   const totalKcal = exercises.reduce((n, e) => n + (e.kcal || 0), 0);
+  const minutes = Math.round(totalSets * 2.25 + 5);
+  const muscles = uniqueMuscles(exercises);
+  const nextIndex = exercises.findIndex((_, i) => !done[i]);
+  const next = nextIndex >= 0 ? exercises[nextIndex] : null;
+  const tip = TIPS[(completed * 3 + Object.keys(sets).length + dayNo) % TIPS.length];
   const pct = exercises.length ? completed / exercises.length : 0;
   const hasDay = (n) => Array.isArray(week) && week.some((d) => Number(d.day) === n);
   const dayLink = "inline-flex min-h-11 items-center rounded-md border border-white/20 px-4 py-2 text-sm font-semibold text-white/75 transition-colors hover:border-gold hover:text-gold";
 
   return (
     <>
-      <PageHero
-        compact
+      {burst && <Burst />}
+      <PageCover
+        image={trainingPhoto(plan.focus, dayNo)}
         eyebrow={`Day ${String(plan.day).padStart(2, "0")}`}
         title={plan.focus}
-        stats={rest ? undefined : [["Exercises", exercises.length], ["Sets", totalSets], ...(totalKcal ? [["Kcal", totalKcal]] : [])]}
         sub={
           rest
             ? "Rest is part of the plan. Recover well, you earned it."
@@ -210,8 +285,24 @@ const Workoutforeachday = () => {
               ? "Session complete. This is what consistency looks like."
               : "One exercise at a time, and you will get there."
         }
-      />
-      <Page flush>
+      >
+        {!rest && (
+          <dl className="flex flex-wrap items-stretch gap-x-8 gap-y-3 text-white">
+            {[
+              ["Exercises", exercises.length],
+              ["Sets", totalSets],
+              ["Minutes", `~${minutes}`],
+              ...(totalKcal ? [["Kcal", totalKcal]] : []),
+            ].map(([k, v], i) => (
+              <div key={k} className={i ? "border-l border-white/25 pl-8" : ""}>
+                <dt className="text-xs font-bold uppercase tracking-wider text-white/65">{k}</dt>
+                <dd className="mt-1 font-display text-4xl font-black leading-none md:text-5xl">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </PageCover>
+      <Page flush className="!pt-4">
         {!rest && locked && (
           <div role="status" className="on-dark mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/50 bg-gold/10 px-4 py-3 text-sm">
             <p className="font-semibold">
@@ -222,13 +313,13 @@ const Workoutforeachday = () => {
             </button>
           </div>
         )}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-          <Link to="/workouts" className="inline-flex min-h-11 items-center font-semibold text-white/70 transition-colors hover:text-gold">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link to="/app/workouts" className="inline-flex min-h-11 items-center font-semibold text-white/70 transition-colors hover:text-gold">
             ← All days
           </Link>
           <nav aria-label="Other days" className="flex gap-2">
-            {hasDay(dayNo - 1) && <Link to={`/workouts/${dayNo - 1}`} className={dayLink}>← Day {dayNo - 1}</Link>}
-            {hasDay(dayNo + 1) && <Link to={`/workouts/${dayNo + 1}`} className={dayLink}>Day {dayNo + 1} →</Link>}
+            {hasDay(dayNo - 1) && <Link to={`/app/workouts/${dayNo - 1}`} className={dayLink}>← Day {dayNo - 1}</Link>}
+            {hasDay(dayNo + 1) && <Link to={`/app/workouts/${dayNo + 1}`} className={dayLink}>Day {dayNo + 1} →</Link>}
           </nav>
         </div>
 
@@ -268,6 +359,24 @@ const Workoutforeachday = () => {
                 <SessionBar timer={timer} session={session} finished={finished} />
               </div>
 
+              <div className="on-dark rounded-2xl border border-white/10 bg-navy p-5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-white/55">Coach</p>
+                <p className="mt-2 leading-snug text-white/90" role="status">
+                  {coachLine({ pct, started: session.active, allDone, remaining: exercises.length - completed })}
+                </p>
+                {next && (
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById(`ex-${nextIndex}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                    className="mt-4 block w-full rounded-xl border border-gold/50 bg-gold/10 px-4 py-3 text-left transition-colors hover:bg-gold/20"
+                  >
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-gold">Up next</span>
+                    <span className="mt-0.5 block font-display text-2xl font-extrabold uppercase leading-tight">{next.name}</span>
+                    <span className="text-sm text-white/70">{next.sets && next.reps ? `${next.sets} × ${next.reps}` : next.scheme}{next.muscles ? ` · ${next.muscles}` : ""}</span>
+                  </button>
+                )}
+              </div>
+
               {adj ? (
                 <div className="rounded-xl border border-gold/40 bg-gold/10 p-4 text-sm">
                   <p className="font-bold text-gold">{adj.adjustment.label}</p>
@@ -294,73 +403,124 @@ const Workoutforeachday = () => {
 
             {/* The exercises */}
             <div>
+              <section className="on-dark mb-5 grid gap-6 rounded-2xl border border-white/10 bg-navy p-5 sm:p-6 md:grid-cols-2" aria-labelledby="about-h">
+                <div>
+                  <h2 id="about-h" className="font-display text-2xl font-extrabold uppercase leading-none">About this session</h2>
+                  <p className="mt-3 text-sm leading-relaxed text-white/75">
+                    {exercises.length} {exercises.length === 1 ? "exercise" : "exercises"} and {totalSets} sets, about {minutes} minutes with warm-up and rests of around 90 seconds.
+                    {totalKcal ? ` Roughly ${totalKcal} kcal.` : ""}
+                  </p>
+                  {muscles.length > 0 && (
+                    <>
+                      <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-white/55">Muscles worked</p>
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {muscles.map((m) => {
+                          const n = exercises.filter((e) => e.muscles.toLowerCase().includes(m.toLowerCase())).length;
+                          const parts = partsOf(m);
+                          return (
+                            <li key={m} title={parts.length ? parts.join(", ") : undefined} className="rounded-full border border-gold/50 bg-gold/10 px-3 py-1 text-sm font-semibold text-gold">
+                              {m} <span className="text-white/60">· {n}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </>
+                  )}
+                </div>
+                <Checklist title="Warm up first" items={warmup(exercises[0]?.name, plan.focus)} />
+              </section>
+
               {editing && <AddExercise busy={saving} taken={exercises.map((e) => e.name)} onAdd={(ex) => saveDay([...asList, ex], "Exercise added")} />}
 
-              <ol className="grid gap-4">
+              <ol className="grid gap-3">
                 {exercises.map((ex, index) => {
                   const isDone = !!done[index];
                   return (
                     <motion.li
                       key={`${ex.name}-${index}`}
+                      id={`ex-${index}`}
                       layout="position"
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.6, ease: EASE, delay: index * 0.04 }}
-                      className={`on-dark grid grid-cols-[auto_1fr] gap-x-5 rounded-2xl border p-5 transition-colors duration-300 sm:p-6 ${
-                        isDone ? "border-gold/60 bg-navy" : "border-white/10 bg-navy"
-                      }`}
+                      transition={{ duration: 0.5, ease: EASE, delay: index * 0.03 }}
+                      className={`on-dark rounded-xl border p-3 transition-colors duration-300 sm:p-3.5 ${isDone ? "border-gold/60 bg-navy" : "border-white/10 bg-navy"}`}
                     >
-                      <button
-                        onClick={() => toggleDone(index, ex.name)}
-                        aria-pressed={isDone}
-                        aria-label={isDone ? `Mark ${ex.name} not done` : `Mark ${ex.name} done`}
-                        className={`flex h-12 w-12 items-center justify-center rounded-full border-2 transition-all duration-200 hover:scale-105 ${
-                          isDone ? "border-gold bg-gold text-ink" : "border-white/30 text-white/40 hover:border-gold hover:text-gold"
-                        }`}
-                      >
-                        {isDone ? (
-                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M5 12.5l4.5 4.5L19 7" />
-                          </svg>
-                        ) : (
-                          <span className="font-display text-xl font-extrabold">{index + 1}</span>
-                        )}
-                      </button>
+                      {(() => {
+                        const info = exerciseInfo(ex.name);
+                                                                                                const meta = [...(info?.part || ex.muscles || "").split(/\s*(?:,|\/|&)\s*/), equipmentOf(ex.name), ex.kcal ? `~${ex.kcal} kcal` : ""].filter(Boolean);
+                        const cue = tidy(info?.cue || ex.note);
+                        const extra = info?.cue && ex.note && tidy(ex.note) !== cue ? tidy(ex.note) : "";
+                        return (
+                          <>
+                            <div className="flex items-start gap-2.5">
+                              <button
+                                onClick={() => toggleDone(index, ex.name)}
+                                aria-pressed={isDone}
+                                aria-label={isDone ? `Mark ${ex.name} not done` : `Mark ${ex.name} done`}
+                                className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors duration-200 ${
+                                  isDone ? "border-gold bg-gold text-ink" : "border-white/30 text-white/55 hover:border-gold hover:text-gold"
+                                }`}
+                              >
+                                {isDone ? (
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M5 12.5l4.5 4.5L19 7" />
+                                  </svg>
+                                ) : (
+                                  index + 1
+                                )}
+                              </button>
 
-                      <div className="min-w-0">
-                        <div className="flex items-start justify-between gap-3">
-                          <h2 className={`font-display text-3xl font-extrabold uppercase leading-tight sm:text-4xl ${isDone ? "text-gold" : ""}`}>{ex.name}</h2>
-                          {editing && (
-                            <button
-                              onClick={() => removeAt(index)}
-                              disabled={saving}
-                              aria-label={`Remove ${ex.name}`}
-                              title="Remove from this day"
-                              className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/20 text-white/60 transition-colors hover:border-white hover:bg-white hover:text-ink disabled:opacity-40"
-                            >
-                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                                <path d="M2 2l10 10M12 2L2 12" />
-                              </svg>
-                            </button>
-                          )}
-                        </div>
+                              <div className="min-w-0 flex-1">
+                                <h2 className={`text-base font-semibold leading-snug sm:text-lg ${isDone ? "text-gold" : ""}`}>{ex.name}</h2>
+                                <p className="text-xs text-white/60 sm:text-sm">{meta.join(" · ")}</p>
+                              </div>
 
-                        <p className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
-                          <span className="rounded-full bg-gold px-3 py-1 text-ink">{ex.sets && ex.reps ? `${ex.sets} × ${ex.reps}` : ex.scheme || "–"}</span>
-                          {ex.muscles && <span className="rounded-full border border-white/20 px-3 py-1 text-white/80">{ex.muscles}</span>}
-                          {ex.kcal && <span className="rounded-full border border-white/20 px-3 py-1 text-white/80">~{ex.kcal} kcal</span>}
-                          {ex.sets > 0 && isDone && loggedCount(ex.name) > 0 && loggedCount(ex.name) < ex.sets && (
-                            <span className="rounded-full border border-gold/60 px-3 py-1 text-gold">Partial: {loggedCount(ex.name)} of {ex.sets} sets</span>
-                          )}
-                        </p>
+                              <div className="flex shrink-0 items-start gap-2">
+                                <p className="whitespace-nowrap text-right text-sm font-semibold text-gold">
+                                  {ex.sets && ex.reps ? `${ex.sets} sets · ${ex.reps} reps` : ex.scheme || "–"}
+                                </p>
+                                {editing && (
+                                  <button
+                                    onClick={() => removeAt(index)}
+                                    disabled={saving}
+                                    aria-label={`Remove ${ex.name}`}
+                                    title="Remove from this day"
+                                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-white/60 transition-colors hover:border-white hover:bg-white hover:text-ink disabled:opacity-40"
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                                      <path d="M2 2l10 10M12 2L2 12" />
+                                    </svg>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
 
-                        {ex.note && <p className="mt-3 text-sm leading-relaxed text-white/70">{ex.note.charAt(0).toUpperCase() + ex.note.slice(1)}</p>}
-                        {ex.userNote && <p className="mt-2 text-sm italic text-white/60">Your note: {ex.userNote}</p>}
+                            <div className="mt-2.5 space-y-2 pl-[2.375rem]">
+                            {(cue || extra || ex.userNote) && (
+                              <div className="space-y-0.5 text-sm leading-snug">
+                                {cue && <p className="text-white/85"><span className="mr-1.5 text-xs font-semibold text-gold">Form cue</span>{cue}</p>}
+                                {extra && <p className="text-white/65">{extra}</p>}
+                                {ex.userNote && <p className="italic text-white/60">Your note: {tidy(ex.userNote)}</p>}
+                              </div>
+                            )}
+                            <p className="text-xs text-white/55">
+                              {restOf(ex.name)} ·{" "}
+                              <a href={demoUrl(ex.name)} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold underline-offset-4 hover:underline">
+                                Watch demo<span className="sr-only"> (opens YouTube in a new tab)</span>
+                              </a>
+                            </p>
+                            </div>
+                          </>
+                        );
+                      })()}
 
+                      <div className="mt-2.5 border-t border-white/10 pt-2.5 pl-[2.375rem]">
                         <SetLogger
                           exercise={ex.name}
                           day={plan.day}
                           defaultReps={ex.reps || ""}
+                          plannedSets={ex.sets}
+                          markedDone={isDone}
                           info={sets[ex.name]}
                           ctx={{ id, token, url }}
                           onChange={loadSets}
@@ -387,11 +547,50 @@ const Workoutforeachday = () => {
                   );
                 })}
               </ol>
+
+              <section id="wrap-up" aria-label="Finish today's workout" className={`on-dark mt-5 rounded-2xl border bg-navy p-4 sm:p-5 ${finished ? "border-gold/60" : "border-white/10"}`}>
+                {finished ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="text-lg font-semibold text-gold">{allDone ? "Workout complete" : "Workout finished early"}</h2>
+                      {!allDone && (
+                        <button type="button" onClick={() => setWrapped(false)} className="min-h-9 text-sm font-semibold text-white/70 underline-offset-4 hover:text-gold hover:underline">
+                          Keep training
+                        </button>
+                      )}
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {[
+                        ["Time", `${Math.floor(session.elapsed / 60)}:${String(session.elapsed % 60).padStart(2, "0")}`],
+                        ["Exercises", `${completed} of ${exercises.length}`],
+                        ["Sets logged", String(exercises.reduce((n, e) => n + loggedCount(e.name), 0))],
+                        ["Volume", `${Math.round(exercises.reduce((n, e) => n + (sets[e.name]?.today ?? []).reduce((v, x) => v + x.weight * x.reps, 0), 0)).toLocaleString("en-IN")} kg`],
+                      ].map(([k, v]) => (
+                        <div key={k} className="rounded-lg bg-white/5 px-3 py-2">
+                          <dt className="text-[11px] font-bold uppercase tracking-wider text-white/50">{k}</dt>
+                          <dd className="text-lg font-semibold">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                    <p className="text-sm text-white/75">
+                      <strong className="text-white">{completed} of {exercises.length}</strong> exercises done. Wrap up when you are finished for today.
+                    </p>
+                    <Btn onClick={finishWorkout} className="!min-h-10 !px-5 !py-2 !text-sm">Finish today's workout</Btn>
+                  </div>
+                )}
+              </section>
+
+              <section className={`on-dark mt-5 rounded-2xl border bg-navy p-5 sm:p-6 ${allDone ? "border-gold/60" : "border-white/10"}`}>
+                <Checklist title={allDone ? "Cool down, you earned it" : "Cool down after"} items={cooldown} accent={allDone} />
+              </section>
             </div>
           </div>
         )}
       </Page>
-      {!finished && <RestBar timer={timer} />}
+      {!finished && <RestBar timer={timer} tip={tip} />}
     </>
   );
 };

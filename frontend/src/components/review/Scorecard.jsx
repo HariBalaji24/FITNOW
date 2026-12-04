@@ -52,7 +52,7 @@ const Scorecard = ({ review, card, onRerun }) => (
           ))}
         </ul>
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Btn to="/workouts/build">Edit my plan</Btn>
+          <Btn to="/app/workouts/builder">Edit my plan</Btn>
           <Btn variant="line" onClick={onRerun}>
             Review again
           </Btn>

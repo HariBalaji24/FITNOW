@@ -2,8 +2,8 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { EASE } from "../ui";
-import { Cta, HeroLine, Icon } from "./parts";
-import { hero, strip } from "./content";
+import { Cta, HeroLine } from "./parts";
+import { hero } from "./content";
 
 const Hero = ({ start }) => {
   const reduce = useReducedMotion();
@@ -31,14 +31,6 @@ const Hero = ({ start }) => {
           style={{ y: reduce ? 0 : textY }}
           className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pb-10 pt-[min(52svh,28rem)] md:px-10 md:pt-32"
         >
-          <motion.p
-            initial={reduce ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="mb-5 text-sm font-bold uppercase tracking-[0.3em] text-gold"
-          >
-            Stronger every day
-          </motion.p>
           <h1 className="font-display text-[clamp(4rem,11vw,9.5rem)] font-black uppercase leading-[0.84]">
             <HeroLine delay={0.15}>Build your</HeroLine>
             <HeroLine delay={0.28}>best self</HeroLine>
@@ -59,30 +51,11 @@ const Hero = ({ start }) => {
             className="mt-9 flex flex-wrap gap-4"
           >
             <Cta to={start}>Get started →</Cta>
-            <Cta to="/workouts" variant="line">
+            <Cta to="/app/workouts" variant="line">
               See the workouts
             </Cta>
           </motion.div>
         </motion.div>
-
-        {/* feature strip */}
-        <div className="relative mx-auto grid w-full max-w-7xl grid-cols-2 gap-y-6 px-5 pb-10 md:grid-cols-4 md:px-10">
-          {strip.map(([icon, title, sub], i) => (
-            <motion.div
-              key={title}
-              initial={reduce ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: EASE, delay: 0.9 + i * 0.08 }}
-              className="flex flex-col items-center text-center md:border-l md:border-white/15 md:first:border-l-0"
-            >
-              <span className="text-gold">
-                <Icon name={icon} />
-              </span>
-              <span className="mt-2 text-xs font-bold uppercase tracking-wider">{title}</span>
-              <span className="text-xs text-white/60">{sub}</span>
-            </motion.div>
-          ))}
-        </div>
       </section>
   );
 };
