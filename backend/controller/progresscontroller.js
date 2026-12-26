@@ -1,51 +1,37 @@
 import { db } from "../database/database.js";
+import { todayIST } from "../utils/time.js";
 
+/* Finished exercises per day, from the day the plan started until today (IST).
+   Only ticked exercises count: un-ticking one takes it back off. */
 const workoutsdoneonday = async (req, res) => {
-  const { user_id } = req.params;
-  const { date } = req.query; 
-
+  const userId = req.userId;
   try {
-    const response = await db.query(
-      `SELECT (createdat AT TIME ZONE 'Asia/Kolkata')::date AS created_date
-       FROM workouts
-       WHERE user_id=$1`,
-      [user_id]
+    const plan = await db.query(
+      `SELECT to_char(MIN(createdat AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS created_date
+       FROM workouts WHERE user_id=$1`,
+      [userId]
+    );
+    const done = await db.query(
+      `SELECT to_char(done_on, 'YYYY-MM-DD') AS workout_date, COUNT(*)::int AS total_workouts
+       FROM workoutdone WHERE user_id=$1 AND isdone
+       GROUP BY done_on ORDER BY done_on`,
+      [userId]
     );
 
-    if (response.rows.length === 0) {
-      return res.json({ message: "Workout not found" });
+    const today = todayIST();
+    const firstTick = done.rows[0]?.workout_date || null;
+    const planStart = plan.rows[0]?.created_date || null;
+    // A plan replaced later must not hide ticks from before it, so start at whichever is earlier
+    const from = [planStart, firstTick].filter(Boolean).sort()[0] || null;
+
+    if (done.rows.length === 0) {
+      return res.json({ from, to: today, length: 0, exercises: [], message: planStart ? "No workouts are done" : "Workout not found" });
     }
-
-    const createdDate = response.rows[0].created_date;
-
-    const result = await db.query(
-      `SELECT
-  updatedat::date AS workout_date,
-  COUNT(*) AS total_workouts
-FROM workoutdone
-WHERE user_id = $1
-  AND updatedat::date BETWEEN $2 AND $3
-GROUP BY workout_date
-ORDER BY workout_date;
-`,
-      [user_id, createdDate, date]
-    );
-
-    if (result.rows.length === 0) {
-      return res.json({ message: "No workouts are done" });
-    }
-
-    res.json({
-      from: createdDate,
-      to: date,
-      length: result.rows.length,
-      exercises: result.rows,
-    });
-
+    res.json({ from, to: today, length: done.rows.length, exercises: done.rows });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("progress failed:", error.message);
+    res.status(500).json({ message: "Could not load your progress" });
   }
 };
-
 
 export default { workoutsdoneonday };

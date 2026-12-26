@@ -1,0 +1,14 @@
+# Pings the backend so the free Render instance does not fall asleep.
+# Set the repository variable API_URL (Settings > Secrets and variables > Actions > Variables),
+# for example https://fitnow-e69e.onrender.com
+name: Keep backend awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.API_URL != '' }}
+    steps:
+      - run: curl --silent --show-error --max-time 60 --retry 2 "${{ vars.API_URL }}/health"
