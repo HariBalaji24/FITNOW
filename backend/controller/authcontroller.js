@@ -1,15 +1,14 @@
 import { db } from "../database/database.js";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import axios from "axios";
 import { oauth2client } from "../utils/googleconfig.js";
 
-import { JWT_SECRET, ALLOWED_ORIGINS } from "../config.js";
+import { ALLOWED_ORIGINS } from "../config.js";
+import { makeToken, endOldSessions } from "../middleware/auth.js";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /* Emails are compared case-insensitively, so "A@x.com" and "a@x.com" are one account. */
 const normEmail = (e) => String(e || "").trim().toLowerCase();
-const makeToken = (userId) => jwt.sign({ id: userId }, JWT_SECRET, { algorithm: "HS256", expiresIn: "7d" });
 const hasProfile = async (userId) =>
   (await db.query("SELECT 1 FROM personalinfo WHERE user_id=$1", [userId])).rows.length > 0;
 
@@ -39,7 +38,7 @@ export const signin = async (req, res) => {
       message: "Sign up successful",
       userid,
       hasProfile: false,
-      token: makeToken(userid),
+      token: makeToken(userid, hashed),
     });
   } catch (err) {
     console.error("signin failed:", err.message);
@@ -66,7 +65,7 @@ export const login = async (req, res) => {
       message: "Login successful",
       userid: user.user_id,
       hasProfile: await hasProfile(user.user_id),
-      token: makeToken(user.user_id),
+      token: makeToken(user.user_id, user.password),
     });
   } catch (err) {
     console.error("login failed:", err.message);
@@ -96,13 +95,20 @@ export const googlelogin = async (req, res) => {
     });
     const email = normEmail(userRes.data.email);
     const name = userRes.data.name || null;
-    if (!email) return res.status(400).json({ message: "Google did not share an email address" });
+    if (!email || userRes.data.verified_email === false) {
+      return res.status(400).json({ message: "Google did not share a verified email address" });
+    }
 
-    let user = (await db.query("SELECT user_id FROM userdetails WHERE lower(email)=$1", [email])).rows[0];
+    let user = (await db.query("SELECT user_id, password FROM userdetails WHERE lower(email)=$1", [email])).rows[0];
     if (!user) {
       user = (
         await db.query("INSERT INTO userdetails (name, email, password) VALUES ($1,$2,NULL) RETURNING user_id", [name, email])
       ).rows[0];
+    } else if (user.password) {
+      /* Sign-up never checks that the email is yours, so this password may be a stranger's. Google has
+         now shown who owns the email: remove the password and end every session made with it. */
+      await db.query("UPDATE userdetails SET password=NULL WHERE user_id=$1", [user.user_id]);
+      endOldSessions(user.user_id, null);
     }
 
     return res.json({
@@ -111,7 +117,7 @@ export const googlelogin = async (req, res) => {
       message: "Google sign-in successful",
       userid: user.user_id,
       hasProfile: await hasProfile(user.user_id),
-      token: makeToken(user.user_id),
+      token: makeToken(user.user_id, null),
     });
   } catch (err) {
     console.error("Google login failed:", err.message);

@@ -120,5 +120,6 @@ If you run the frontend on a port other than 5173, add that origin to `ALLOWED_O
 
 - **Time zone:** "today" and "this week" are worked out in Indian Standard Time (`Asia/Kolkata`) for everyone, in both the server and the app. Weeks start on Monday.
 - **Privacy:** the group pages only ever return first names and workout counts. Profile and health details never leave the server, and members who switch sharing off are left out of rankings, challenges and recaps.
+- **Google sign-in wins:** sign-up does not verify emails, so the first Google sign-in on an account removes its password and ends its older sessions.
 - **AI cost:** AI routes are rate limited per user (30 an hour). Plans and recaps are cached, and the recap works without the AI.
 - **Plan edits:** ticks are saved by exercise position, so swapping a plan on a day you have already trained today is blocked until tomorrow.

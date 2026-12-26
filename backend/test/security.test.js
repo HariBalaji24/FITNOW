@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 
 process.env.JWT_SECRET ||= "test-secret-for-the-security-tests-only";
-mock.module("../database/database.js", { exports: { db: { query: async () => ({ rows: [] }), connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) } } });
+process.env.API_KEY ||= "not-a-real-key";
+mock.module("../database/database.js", { exports: { db: { query: async (sql) => ({ rows: sql.startsWith("SELECT password") ? [{ password: null }] : [] }), connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) } } });
 
 const { JWT_SECRET, ALLOWED_ORIGINS } = await import("../config.js");
 const { default: app } = await import("../app.js");
+const { makeToken } = await import("../middleware/auth.js");
 
 let server;
 let base;
@@ -17,7 +19,8 @@ before(async () => {
 });
 after(() => server.close());
 
-const token = (id = 1, opts = {}) => jwt.sign({ id }, JWT_SECRET, { algorithm: "HS256", expiresIn: "1h", ...opts });
+const good = (id) => jwt.decode(makeToken(id, null)); // what a real token holds
+const token = (id = 1, opts = {}) => jwt.sign({ id, v: good(id).v }, JWT_SECRET, { algorithm: "HS256", expiresIn: "1h", ...opts });
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const call = (path, { method = "GET", auth, body, headers = {} } = {}) =>
   fetch(base + path, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(auth ? { Authorization: `Bearer ${auth}` } : {}), ...headers }, body: body ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined });
@@ -29,11 +32,11 @@ test("private routes need a valid token", async () => {
 });
 
 test("forged tokens are refused: alg none, wrong secret, expired, other algorithm", async () => {
-  const none = `${b64({ alg: "none", typ: "JWT" })}.${b64({ id: 1 })}.`;
+  const none = `${b64({ alg: "none", typ: "JWT" })}.${b64({ id: 1, v: good(1).v })}.`;
   assert.equal((await call("/diet/today", { auth: none })).status, 401);
-  assert.equal((await call("/diet/today", { auth: jwt.sign({ id: 1 }, "some-other-secret-entirely") })).status, 401);
+  assert.equal((await call("/diet/today", { auth: jwt.sign({ id: 1, v: good(1).v }, "some-other-secret-entirely") })).status, 401);
   assert.equal((await call("/diet/today", { auth: token(1, { expiresIn: -10 }) })).status, 401);
-  assert.equal((await call("/diet/today", { auth: jwt.sign({ id: 1 }, JWT_SECRET, { algorithm: "HS512" }) })).status, 401);
+  assert.equal((await call("/diet/today", { auth: jwt.sign({ id: 1, v: good(1).v }, JWT_SECRET, { algorithm: "HS512" }) })).status, 401);
   assert.notEqual((await call("/diet/today", { auth: token() })).status, 401);
 });
 

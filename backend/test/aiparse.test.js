@@ -2,6 +2,7 @@ import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { parseModelJSON, salvageReply, looksLikeJSON } from "../utils/ai/parse.js";
 
+process.env.API_KEY ||= "not-a-real-key";
 mock.module("../database/database.js", { exports: { db: { query: async () => ({ rows: [] }) } } });
 const { parseReply, normalise } = await import("../controller/aicoachcontroller.js");
 
