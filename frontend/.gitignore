@@ -9,7 +9,8 @@ lerna-debug.log*
 # Environment Variables
 backend/.env
 .env.*
-!.env.exampl
+.env
+!.env.example
 backend/.env
 
 # Diagnostic reports
@@ -81,3 +82,6 @@ bower_components/
 !.yarn/versions
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Claude Code local settings
+.claude/
